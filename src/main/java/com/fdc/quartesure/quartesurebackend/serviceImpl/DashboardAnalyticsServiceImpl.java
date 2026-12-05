@@ -21,6 +21,7 @@ import com.fdc.quartesure.quartesurebackend.dao.TrackingAlertDao;
 import com.fdc.quartesure.quartesurebackend.service.TrackingAlertEvaluationService;
 import com.fdc.quartesure.quartesurebackend.wrapper.TrackingAlertEvaluationWrapper;
 import com.fdc.quartesure.quartesurebackend.wrapper.TrackingPerformanceWrapper;
+import java.math.BigDecimal;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -33,14 +34,7 @@ import org.springframework.http.HttpStatus;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -240,16 +234,16 @@ public class DashboardAnalyticsServiceImpl
                 if (history.size() < HISTORY_LIMIT
                         && prediction.size() == TOP_SIZE) {
 
-                    history.add(
-                            new RacePredictionWrapper(
-                                    analysis.getReunion()
-                                            + analysis.getCourse(),
-                                    analysis.getRaceDate()
-                                            .toString(),
-                                    prediction,
-                                    arrival
-                            )
-                    );
+                    Map<Integer, BigDecimal> odds =
+                            extractOdds(analysisJson.path("horses"));
+
+                    history.add(new RacePredictionWrapper(
+                            analysis.getReunion() + analysis.getCourse(),
+                            analysis.getRaceDate().toString(),
+                            prediction,
+                            arrival,
+                            odds
+                    ));
                 }
 
             } catch (Exception e) {
@@ -609,5 +603,37 @@ public class DashboardAnalyticsServiceImpl
                 open,
                 dutching
         );
+    }
+
+    private Map<Integer, BigDecimal> extractOdds(JsonNode horses) {
+
+        Map<Integer, BigDecimal> odds = new LinkedHashMap<>();
+
+        if (horses == null || !horses.isArray()) {
+            return odds;
+        }
+
+        for (JsonNode horse : horses) {
+
+            JsonNode numberNode = horse.path("numPmu");
+            JsonNode oddsNode = horse.path("cote");
+
+            if (!numberNode.isIntegralNumber()
+                    || !numberNode.canConvertToInt()
+                    || numberNode.asInt() <= 0
+                    || !oddsNode.isNumber()) {
+                continue;
+            }
+
+            BigDecimal cote = oddsNode.decimalValue();
+
+            if (cote.signum() <= 0) {
+                continue;
+            }
+
+            odds.putIfAbsent(numberNode.asInt(), cote);
+        }
+
+        return odds;
     }
 }
