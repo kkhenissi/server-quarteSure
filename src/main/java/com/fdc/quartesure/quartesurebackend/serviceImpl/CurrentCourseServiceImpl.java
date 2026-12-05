@@ -410,7 +410,7 @@ public class CurrentCourseServiceImpl implements CurrentCourseService {
                 URL url = new URL(currentUrl+"/light-performances");
                 log.info("CurrentUrl {}",url);
                 String lightPerformanceStringFormatId = encodedNom;
-
+                 //https://online.turfinfo.api.pmu.fr/rest/client/61/programme/04122026/R1/C7/participants?specialisation=INTERNET
                 // https://online.turfinfo.api.pmu.fr/rest/client/1/programme/09052024/R1/C7/participants?specialisation=INTERNET
                 //   this.urlParticipants="/"+dateCourse.toISOString().split('-')[2].substring(0,2)+dateCourse.toISOString().split('-')[1]+dateCourse.toISOString().split('-')[0]+"/"+this.refCourse.R+"/"+this.refCourse.C+"/participants?specialisation=INTERNET"
                 // "https://online.turfinfo.api.pmu.fr/rest/client/61/programme/09022024/R7/C5/performances-detaillees/pretty"
