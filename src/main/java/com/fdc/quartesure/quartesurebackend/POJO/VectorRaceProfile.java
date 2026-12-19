@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * Course vectorisee. raceVector et horsesJson = donnees AVANT course ;
+ * Course vectorisee (Vector Intelligence F2). raceVector et inputJson = donnees AVANT course ;
  * finishJson = arrivee officielle (etiquette uniquement, jamais dans un vecteur).
  */
 @Entity
@@ -19,8 +19,8 @@ import java.time.LocalDateTime;
 @Table(
         name = "vector_race_profile",
         uniqueConstraints = @UniqueConstraint(
-                name = "uk_vector_race_analysis_version",
-                columnNames = {"analysis_id", "feature_version"}
+                name = "uk_vector_race_course_phase_version",
+                columnNames = {"course_key", "phase", "feature_version"}
         ),
         indexes = {
                 @Index(name = "idx_vector_race_date", columnList = "race_date"),
@@ -33,7 +33,11 @@ public class VectorRaceProfile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "analysis_id", nullable = false)
+    /** TRACKING ou HISTORICAL */
+    @Column(name = "source", nullable = false, length = 20)
+    private String source;
+
+    @Column(name = "analysis_id")
     private Long analysisId;
 
     @Column(name = "course_key", nullable = false)
@@ -51,17 +55,15 @@ public class VectorRaceProfile {
     @Column(name = "discipline")
     private String discipline;
 
-    @Column(name = "distance")
-    private Integer distance;
-
     @Column(name = "nb_partants", nullable = false)
     private Integer nbPartants;
 
     @Column(name = "race_vector", nullable = false, columnDefinition = "TEXT")
     private String raceVector;
 
-    @Column(name = "horses_json", nullable = false, columnDefinition = "TEXT")
-    private String horsesJson;
+    /** vectorInput brut (valeurs avant course) : permet de re-vectoriser sans tout recalculer. */
+    @Column(name = "input_json", nullable = false, columnDefinition = "TEXT")
+    private String inputJson;
 
     @Column(name = "finish_json", columnDefinition = "TEXT")
     private String finishJson;

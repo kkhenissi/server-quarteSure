@@ -4,42 +4,54 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-/** Objets du moteur vectoriel (purs, sans dependance Spring). */
+/** Objets du moteur vectoriel F2 (purs, sans dependance Spring). */
 public final class VectorModels {
 
     private VectorModels() {
     }
 
-    /** Un cheval vectorise. Aucune donnee d'arrivee dans {@code vector}. */
-    public record HorseVector(int numPmu, double[] vector, Double cote) {
+    /** Familles de courses comparables entre elles (ingredients differents : poids en galop, corde au plat < 1900 m). */
+    public enum Family {
+        TROT, GALOP_CORDE, GALOP
     }
 
-    /** Une course vectorisee (etat connu avant le depart). */
+    /**
+     * Une course vectorisee (etat connu avant le depart, aucune donnee d'arrivee).
+     *
+     * @param vector       6 blocs x 12 cases (ordre Cheval Perf) ; NaN = donnee manquante
+     * @param slotNums     numPmu du cheval de chaque case (jamais utilise dans la similarite)
+     * @param speedTop     numPmu classes par Speed Order >= (tous les partants avec statistique)
+     * @param predictionTop numPmu classes par SafeTurf Prediction >=
+     */
     public record RaceVector(
             String courseKey,
             LocalDate raceDate,
-            String discipline,
-            int distance,
+            Family family,
             int nbPartants,
-            double[] raceVector,
-            List<HorseVector> horses,
-            List<Integer> speedOrderOnly,
-            List<Integer> predictionOrderOnly
+            int horsStat,
+            double[] vector,
+            int[] slotNums,
+            List<Integer> speedTop,
+            List<Integer> predictionTop
     ) {
     }
 
-    /** Course historique + etiquettes (numPmu -> place d'arrivee ; absent = hors arrivee connue). */
+    /** Resultat de l'extraction : soit une course, soit la raison du rejet. */
+    public record Extraction(RaceVector race, String rejectedReason) {
+    }
+
+    /** Course historique + arrivee (numPmu -> place ; les chevaux non places sont absents). */
     public record HistoricalRace(RaceVector race, Map<Integer, Integer> finish) {
     }
 
-    /** Resultat de la recherche pour un cheval. */
+    /** Resultat pour la case (le cheval) {@code slot}. */
     public record HorsePrediction(
             int numPmu,
+            int slot,
             double score,
             double pTop1,
             double pTop3,
-            double pTop5,
-            double neighbours
+            double pTop4
     ) {
     }
 
@@ -48,8 +60,9 @@ public final class VectorModels {
 
     public record PredictionResult(
             String courseKey,
+            boolean eligible,
+            String reason,
             int similarRaces,
-            int profilesAnalysed,
             double averageSimilarity,
             List<HorsePrediction> ranking,
             List<SimilarRace> topSimilarRaces

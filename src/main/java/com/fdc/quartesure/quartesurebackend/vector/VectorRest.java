@@ -7,13 +7,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
-/** API Vector Intelligence (v1 : lecture et indexation, aucune ecriture dans les tables de tracking). */
+/** API Vector Intelligence F2 (aucune ecriture dans les tables de tracking). */
 @RestController
 @RequestMapping("/vector")
 @RequiredArgsConstructor
 public class VectorRest {
+
+    static final int MAX_INGEST = 500;
 
     private final VectorService vectorService;
 
@@ -27,19 +30,29 @@ public class VectorRest {
         return r == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(r);
     }
 
-    /** Vectorise les analyses dont l'arrivee officielle est connue (idempotent). */
+    /** Vectorise les analyses du Tracking dont l'arrivee officielle est connue (idempotent). */
     @PostMapping("/reindex")
     public ResponseEntity<Map<String, Object>> reindex() {
         return ResponseEntity.ok(vectorService.reindex());
     }
 
-    /** Backtest chronologique : Vector vs Speed Order vs SafeTurf Prediction vs favoris. */
+    /** Ingestion par lots de courses historiques calculees par le batch de rejeu. */
+    @PostMapping("/ingest")
+    public ResponseEntity<Map<String, Object>> ingest(@RequestBody List<VectorIngestRequest> races) {
+        if (races == null || races.size() > MAX_INGEST) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", "1 a " + MAX_INGEST + " courses par appel"));
+        }
+        return ResponseEntity.ok(vectorService.ingest(races));
+    }
+
+    /** Backtest chronologique : Vector vs Speed Order vs SafeTurf Prediction vs Cheval Perf. */
     @GetMapping("/backtest")
     public ResponseEntity<Map<String, Object>> backtest(
-            @RequestParam(defaultValue = "T5") String phase,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "300") int limit
     ) {
-        return ResponseEntity.ok(vectorService.backtest(phase, from, to));
+        return ResponseEntity.ok(vectorService.backtest(from, to, Math.min(Math.max(limit, 1), 2000)));
     }
 }

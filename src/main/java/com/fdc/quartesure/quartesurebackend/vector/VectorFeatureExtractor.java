@@ -1,193 +1,200 @@
 package com.fdc.quartesure.quartesurebackend.vector;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fdc.quartesure.quartesurebackend.vector.VectorModels.HorseVector;
+import com.fdc.quartesure.quartesurebackend.vector.VectorModels.Extraction;
+import com.fdc.quartesure.quartesurebackend.vector.VectorModels.Family;
 import com.fdc.quartesure.quartesurebackend.vector.VectorModels.RaceVector;
 
 import java.time.LocalDate;
 import java.util.*;
 
 /**
- * Transforme un CourseAnalysis (JSON du Tracking Engine) en vecteurs.
- * N'utilise que des informations disponibles AVANT la course. Le numero du cheval
- * n'entre jamais dans un vecteur.
+ * Vector Intelligence F2 : transforme le bloc {@code vectorInput} du Tracking Engine en vecteur de course.
+ *
+ * Regles : au moins 12 partants, au plus 1 cheval hors statistique sur >=, Cheval Perf informatif ;
+ * on garde les 12 premiers du classement Cheval Perf (cases 1 a 12) en conservant leurs rangs dans
+ * le classement COMPLET. Le numero PMU n'entre jamais dans le vecteur.
  */
 public final class VectorFeatureExtractor {
 
     /** A incrementer a chaque changement de caracteristiques : evite de melanger deux modeles. */
-    public static final String FEATURE_VERSION = "F1";
+    public static final String FEATURE_VERSION = "F2";
 
-    static final String[] DISCIPLINES =
-            {"ATTELE", "MONTE", "PLAT", "HAIE", "STEEPLECHASE", "CROSS_COUNTRY"};
+    public static final int SLOTS = 12;
+    public static final int MIN_PARTANTS = 12;
+    public static final int MAX_HORS_STAT = 1;
 
-    /** Poids des dimensions du vecteur course : 6 disciplines, distance, partants, hors-stat, dispersion des cotes. */
-    static final double[] RACE_WEIGHTS = {2, 2, 2, 2, 2, 2, 3, 2, 0.5, 1};
+    /** Blocs (chacun de 12 cases) : indice Speed, indice Prediction, ecart vitesse, ecart poids, ecart jockey, corde. */
+    public static final int BLOCKS = 6;
+    public static final int DIM = BLOCKS * SLOTS;
 
     /**
-     * Poids des dimensions du vecteur cheval :
-     * 0 speedOrder, 1 chevalPerf, 2 jockey, 3 poids, 4-6 speed par operateur (&lt;= == &gt;=),
-     * 7 rang SafeTurf Prediction, 8 rang speed seul, 9 rang de cote, 10 log cote,
-     * 11 cote relative, 12 divergence des classements, 13 part de donnees manquantes.
+     * Poids de chaque famille de criteres (hypothese de depart, a regler par backtest).
+     * Cheval Perf n'y figure pas : c'est le referentiel, son indice est constant (1..12).
      */
-    static final double[] HORSE_WEIGHTS =
-            {2, 1.5, 1, 0.5, 1, 1.5, 1, 2, 2, 1.5, 2, 1, 1, 0.5};
+    static final double[] BLOCK_SHARE = {0.10, 0.25, 0.25, 0.10, 0.10, 0.05};
 
     private VectorFeatureExtractor() {
     }
 
-    public static RaceVector extract(
-            String courseKey,
-            LocalDate raceDate,
-            String discipline,
-            Integer distance,
-            JsonNode analysis
-    ) {
-        JsonNode horsesNode = analysis.path("horses");
-        if (!horsesNode.isArray() || horsesNode.isEmpty()) {
-            return null;
+    public static Extraction extract(String courseKey, LocalDate raceDate, JsonNode in) {
+        if (in == null || in.isMissingNode() || !"F2".equals(in.path("version").asText())) {
+            return reject("vectorInput F2 absent");
+        }
+        JsonNode horsesNode = in.path("horses");
+        int n = in.path("nbPartants").asInt(horsesNode.size());
+        int horsStat = in.path("horsStat").asInt(Integer.MAX_VALUE);
+        if (n < MIN_PARTANTS) {
+            return reject(n + " partants (minimum " + MIN_PARTANTS + ")");
+        }
+        if (horsStat > MAX_HORS_STAT) {
+            return reject(horsStat + " chevaux hors statistique (maximum " + MAX_HORS_STAT + ")");
+        }
+        if (!in.path("perfInformative").asBoolean(false)) {
+            return reject("Cheval Perf sans information");
         }
 
-        int n = analysis.path("nbPartants").asInt(horsesNode.size());
-        if (n < 2) {
-            return null;
-        }
-
-        List<Integer> speedOnly = intList(analysis.path("speedOrderOnly"));
-        List<Integer> predOnly = intList(analysis.path("predictionOrderOnly"));
-
-        List<HorseVector> horses = horseVectors(horsesNode, n, speedOnly, predOnly);
-        if (horses.isEmpty()) {
-            return null;
-        }
-
-        int dist = distance == null ? 0 : distance;
-        double[] raceVec = raceVector(discipline, dist, n, analysis, horses);
-
-        return new RaceVector(courseKey, raceDate, discipline, dist, n,
-                raceVec, horses, speedOnly, predOnly);
-    }
-
-    static double[] raceVector(
-            String discipline, int distance, int n, JsonNode analysis, List<HorseVector> horses
-    ) {
-        double[] v = new double[RACE_WEIGHTS.length];
-        String d = discipline == null ? "" : discipline.toUpperCase(Locale.ROOT);
-        for (int i = 0; i < DISCIPLINES.length; i++) {
-            v[i] = DISCIPLINES[i].equals(d) ? 1 : 0;
-        }
-        v[6] = clamp01(distance / 4500.0);
-        v[7] = clamp01(n / 20.0);
-
-        int horsStat = 0;
-        JsonNode byOp = analysis.path("horsStatByOperator");
-        if (byOp.isObject()) {
-            for (JsonNode x : byOp) {
-                horsStat = Math.max(horsStat, x.asInt(0));
-            }
-        }
-        v[8] = clamp01(horsStat / (double) n);
-
-        List<Double> cotes = new ArrayList<>();
-        for (HorseVector h : horses) {
-            if (h.cote() != null) {
-                cotes.add(h.cote());
-            }
-        }
-        v[9] = cotes.size() < 3 ? 0.5 : clamp01(stdDev(cotes) / mean(cotes) / 2.0);
-        return v;
-    }
-
-    static List<HorseVector> horseVectors(
-            JsonNode horsesNode, int n, List<Integer> speedOnly, List<Integer> predOnly
-    ) {
-        List<Double> cotes = new ArrayList<>();
+        List<H> horses = new ArrayList<>();
         for (JsonNode h : horsesNode) {
-            double c = h.path("cote").asDouble(0);
-            if (c > 0) {
-                cotes.add(c);
+            if (h.path("numPmu").canConvertToInt()) {
+                horses.add(new H(h));
             }
         }
-        double meanCote = cotes.isEmpty() ? 0 : mean(cotes);
-        List<Double> sortedCotes = new ArrayList<>(cotes);
-        Collections.sort(sortedCotes);
+        if (horses.size() != n) {
+            return reject("liste de chevaux incoherente");
+        }
 
-        List<HorseVector> out = new ArrayList<>();
-        for (JsonNode h : horsesNode) {
-            if (!h.path("numPmu").canConvertToInt()) {
-                continue;
-            }
-            int num = h.path("numPmu").asInt();
-            double[] v = new double[HORSE_WEIGHTS.length];
-            List<Double> ranks = new ArrayList<>();
-            int missing = 0;
-
-            JsonNode r = h.path("ranks");
-            JsonNode op = h.path("speedRanksByOperator");
-            double[] rk = {
-                    norm(r.path("speedOrder"), n),
-                    norm(r.path("chevalPerf"), n),
-                    norm(r.path("jockeyRang"), n),
-                    norm(r.path("handicapPoids"), n),
-                    norm(op.path("<="), n),
-                    norm(op.path("=="), n),
-                    norm(op.path(">="), n),
-                    normPos(predOnly, num, n),
-                    normPos(speedOnly, num, n)
-            };
-            for (int i = 0; i < rk.length; i++) {
-                if (Double.isNaN(rk[i])) {
-                    v[i] = 0.5;
-                    missing++;
-                } else {
-                    v[i] = rk[i];
-                    ranks.add(rk[i]);
+        // Cases : les 12 premiers de Cheval Perf
+        H[] slots = new H[SLOTS];
+        for (H h : horses) {
+            if (h.perf != null && h.perf >= 1 && h.perf <= SLOTS) {
+                if (slots[h.perf - 1] != null) {
+                    return reject("rang Cheval Perf en double");
                 }
+                slots[h.perf - 1] = h;
             }
-
-            double c = h.path("cote").asDouble(0);
-            Double cote = c > 0 ? c : null;
-            if (cote == null) {
-                v[9] = 0.5;
-                v[10] = 0.5;
-                v[11] = 0.5;
-                missing++;
-            } else {
-                int pos = sortedCotes.indexOf(cote);
-                v[9] = sortedCotes.size() < 2 ? 0.5 : pos / (double) (sortedCotes.size() - 1);
-                v[10] = clamp01(Math.log(cote) / Math.log(100));
-                v[11] = clamp01(cote / meanCote / 3.0);
+        }
+        for (H s : slots) {
+            if (s == null) {
+                return reject("Top 12 Cheval Perf incomplet");
             }
+        }
 
-            v[12] = ranks.size() < 2 ? 0.5 : clamp01(stdDev(ranks) * 2);
-            v[13] = missing / (double) (rk.length + 1);
-            out.add(new HorseVector(num, v, cote));
+        // Statistiques du lot COMPLET (pas seulement des 12 cases)
+        H leader = horses.stream().filter(h -> h.speedRank != null && h.speedRank == 1).findFirst().orElse(null);
+        double[] speeds = horses.stream().filter(h -> h.speed != null).mapToDouble(h -> h.speed).toArray();
+        double[] weights = horses.stream().filter(h -> h.weight != null).mapToDouble(h -> h.weight).toArray();
+        double sdSpeed = std(speeds);
+        double sdWeight = std(weights);
+
+        boolean hasWeight = in.path("hasWeight").asBoolean(false);
+        boolean hasCorde = in.path("hasCorde").asBoolean(false);
+        double d = Math.max(1, n - 1);
+
+        double[] v = new double[DIM];
+        Arrays.fill(v, Double.NaN);
+        for (int s = 0; s < SLOTS; s++) {
+            H h = slots[s];
+            if (h.speedRank != null) {
+                v[idx(0, s)] = clamp((h.speedRank - 1) / d, 0, 1);
+            }
+            if (h.predictionRank != null) {
+                v[idx(1, s)] = clamp((h.predictionRank - 1) / d, 0, 1);
+            }
+            // ecart de vitesse avec le premier du Speed Order, en ecarts-types du lot : [-1, 0]
+            if (leader != null && h.speed != null && leader.speed != null && speeds.length >= 3) {
+                v[idx(2, s)] = sdSpeed == 0 ? 0 : clamp((h.speed - leader.speed) / sdSpeed, -4, 0) / 4;
+            }
+            // ecart de poids avec le premier du Speed Order (signe conserve), en ecarts-types : [-1, 1]
+            if (hasWeight && leader != null && h.weight != null && leader.weight != null && weights.length >= 3) {
+                v[idx(3, s)] = sdWeight == 0 ? 0 : clamp((h.weight - leader.weight) / sdWeight, -3, 3) / 3;
+            }
+            // ecart de rang jockey avec le premier du Speed Order (signe conserve) : [-1, 1]
+            if (leader != null && h.jockey != null && leader.jockey != null) {
+                v[idx(4, s)] = clamp((h.jockey - leader.jockey) / d, -1, 1);
+            }
+            if (hasCorde && h.corde != null) {
+                v[idx(5, s)] = clamp((h.corde - 1) / d, 0, 1);
+            }
+        }
+
+        int[] nums = new int[SLOTS];
+        for (int s = 0; s < SLOTS; s++) {
+            nums[s] = slots[s].num;
+        }
+        Family fam = !hasWeight ? Family.TROT : (hasCorde ? Family.GALOP_CORDE : Family.GALOP);
+
+        return new Extraction(new RaceVector(courseKey, raceDate, fam, n, horsStat, v, nums,
+                orderBy(horses, h -> h.speedRank), orderBy(horses, h -> h.predictionRank)), null);
+    }
+
+    static int idx(int block, int slot) {
+        return block * SLOTS + slot;
+    }
+
+    private static Extraction reject(String reason) {
+        return new Extraction(null, reason);
+    }
+
+    private static List<Integer> orderBy(List<H> horses, java.util.function.Function<H, Integer> rank) {
+        List<H> l = new ArrayList<>();
+        for (H h : horses) {
+            if (rank.apply(h) != null) {
+                l.add(h);
+            }
+        }
+        l.sort(Comparator.comparingInt(h -> rank.apply(h)));
+        List<Integer> out = new ArrayList<>();
+        for (H h : l) {
+            out.add(h.num);
         }
         return out;
     }
 
-    /** Rang 1..n -> [0,1] ; NaN si absent. */
-    private static double norm(JsonNode rank, int n) {
-        if (rank == null || !rank.isNumber() || rank.asInt() <= 0) {
-            return Double.NaN;
+    /** Un cheval du vectorInput. */
+    private static final class H {
+        final int num;
+        final Integer perf, speedRank, predictionRank, jockey, corde;
+        final Double speed, weight;
+
+        H(JsonNode j) {
+            num = j.path("numPmu").asInt();
+            perf = intOrNull(j, "perfRank");
+            speedRank = intOrNull(j, "speedRank");
+            predictionRank = intOrNull(j, "predictionRank");
+            jockey = intOrNull(j, "jockeyRank");
+            corde = intOrNull(j, "cordeRank");
+            speed = dblOrNull(j, "speed");
+            weight = dblOrNull(j, "weight");
         }
-        return n <= 1 ? 0 : clamp01((rank.asInt() - 1) / (double) (n - 1));
     }
 
-    private static double normPos(List<Integer> order, int num, int n) {
-        int i = order.indexOf(num);
-        return i < 0 ? Double.NaN : (n <= 1 ? 0 : clamp01(i / (double) (n - 1)));
+    private static Integer intOrNull(JsonNode j, String f) {
+        return j.path(f).isNumber() ? j.path(f).asInt() : null;
     }
 
-    private static List<Integer> intList(JsonNode node) {
-        List<Integer> l = new ArrayList<>();
-        if (node != null && node.isArray()) {
-            for (JsonNode x : node) {
-                if (x.canConvertToInt()) {
-                    l.add(x.asInt());
-                }
-            }
+    private static Double dblOrNull(JsonNode j, String f) {
+        return j.path(f).isNumber() && Double.isFinite(j.path(f).asDouble()) ? j.path(f).asDouble() : null;
+    }
+
+    private static double std(double[] a) {
+        if (a.length < 2) {
+            return 0;
         }
-        return l;
+        double m = 0;
+        for (double x : a) {
+            m += x;
+        }
+        m /= a.length;
+        double s = 0;
+        for (double x : a) {
+            s += (x - m) * (x - m);
+        }
+        return Math.sqrt(s / a.length);
+    }
+
+    private static double clamp(double x, double lo, double hi) {
+        return Math.max(lo, Math.min(hi, x));
     }
 
     /**
@@ -214,13 +221,14 @@ public final class VectorFeatureExtractor {
         return m;
     }
 
+    /** Texte compact ; les valeurs manquantes sont ecrites "NaN". */
     public static String encode(double[] v) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < v.length; i++) {
             if (i > 0) {
                 sb.append(',');
             }
-            sb.append(String.format(Locale.ROOT, "%.5f", v[i]));
+            sb.append(Double.isNaN(v[i]) ? "NaN" : String.format(Locale.ROOT, "%.5f", v[i]));
         }
         return sb.toString();
     }
@@ -232,25 +240,5 @@ public final class VectorFeatureExtractor {
             v[i] = Double.parseDouble(p[i]);
         }
         return v;
-    }
-
-    static double clamp01(double x) {
-        return Math.max(0, Math.min(1, x));
-    }
-
-    static double mean(List<Double> l) {
-        double s = 0;
-        for (double x : l) {
-            s += x;
-        }
-        return s / l.size();
-    }
-
-    static double stdDev(List<Double> l) {
-        double m = mean(l), s = 0;
-        for (double x : l) {
-            s += (x - m) * (x - m);
-        }
-        return Math.sqrt(s / l.size());
     }
 }

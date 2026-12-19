@@ -10,12 +10,14 @@ import java.util.Optional;
 @Repository
 public interface VectorRaceProfileDao extends JpaRepository<VectorRaceProfile, Long> {
 
-    Optional<VectorRaceProfile> findByAnalysisIdAndFeatureVersion(
-            Long analysisId, String featureVersion);
+    Optional<VectorRaceProfile> findByCourseKeyAndPhaseAndFeatureVersion(
+            String courseKey, String phase, String featureVersion);
 
-    /** Corpus d'apprentissage : courses vectorisees dont l'arrivee est connue. */
-    List<VectorRaceProfile> findByPhaseAndFeatureVersionAndFinishJsonIsNotNullOrderByRaceDateAsc(
-            String phase, String featureVersion);
+    /** Corpus d'apprentissage : courses vectorisees dont l'arrivee est connue (toutes sources, tous phases). */
+    List<VectorRaceProfile> findByFeatureVersionAndFinishJsonIsNotNullOrderByRaceDateAsc(
+            String featureVersion);
 
     long countByFeatureVersion(String featureVersion);
+
+    long countByFeatureVersionAndSource(String featureVersion, String source);
 }
