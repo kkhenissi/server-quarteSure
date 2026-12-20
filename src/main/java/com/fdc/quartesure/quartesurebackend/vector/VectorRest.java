@@ -55,6 +55,12 @@ public class VectorRest {
         return ResponseEntity.ok(vectorService.ingest(races));
     }
 
+    /** Taille de la memoire vectorielle (total, historique, tracking). */
+    @GetMapping("/stats")
+    public ResponseEntity<Map<String, Object>> stats() {
+        return ResponseEntity.ok(vectorService.stats());
+    }
+
     /** Courses stockees a rejouer (>= 12 partants, pas encore vectorisees). cursor = AAAAMMJJ+id de la derniere traitee. */
     @GetMapping("/batch/pending")
     public ResponseEntity<List<String>> pending(

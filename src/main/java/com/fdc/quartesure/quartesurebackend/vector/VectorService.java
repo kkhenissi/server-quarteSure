@@ -128,6 +128,20 @@ public class VectorService {
     }
 
     // ------------------------------------------------------------------
+    // Statistiques de la memoire
+    // ------------------------------------------------------------------
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> stats() {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("featureVersion", VERSION);
+        out.put("total", profileDao.countByFeatureVersion(VERSION));
+        out.put("historical", profileDao.countByFeatureVersionAndSource(VERSION, SRC_HISTORICAL));
+        out.put("tracking", profileDao.countByFeatureVersionAndSource(VERSION, SRC_TRACKING));
+        return out;
+    }
+
+    // ------------------------------------------------------------------
     // Courses a rejouer par le batch
     // ------------------------------------------------------------------
 
