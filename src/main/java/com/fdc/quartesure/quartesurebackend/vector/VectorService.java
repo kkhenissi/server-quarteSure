@@ -33,6 +33,7 @@ public class VectorService {
     private final TrackingAnalysisDao analysisDao;
     private final TrackingRaceResultDao resultDao;
     private final VectorRaceProfileDao profileDao;
+    private final com.fdc.quartesure.quartesurebackend.dao.CurrentCourseStringFormatDao courseDao;
     private final ObjectMapper mapper;
 
     // ------------------------------------------------------------------
@@ -124,6 +125,16 @@ public class VectorService {
         out.put("rejected", rejected);
         out.put("totalHistorical", profileDao.countByFeatureVersionAndSource(VERSION, SRC_HISTORICAL));
         return out;
+    }
+
+    // ------------------------------------------------------------------
+    // Courses a rejouer par le batch
+    // ------------------------------------------------------------------
+
+    /** Prochaines courses stockees (>= 12 partants) non encore vectorisees, apres le curseur. */
+    public List<String> pendingCourses(LocalDate from, LocalDate to, String cursor, int limit) {
+        java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.BASIC_ISO_DATE;
+        return courseDao.findPendingVectorCourseIds(f.format(from), f.format(to), cursor == null ? "" : cursor, VERSION, limit);
     }
 
     // ------------------------------------------------------------------

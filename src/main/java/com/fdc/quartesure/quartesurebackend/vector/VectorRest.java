@@ -46,6 +46,17 @@ public class VectorRest {
         return ResponseEntity.ok(vectorService.ingest(races));
     }
 
+    /** Courses stockees a rejouer (>= 12 partants, pas encore vectorisees). cursor = AAAAMMJJ+id de la derniere traitee. */
+    @GetMapping("/batch/pending")
+    public ResponseEntity<List<String>> pending(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "") String cursor,
+            @RequestParam(defaultValue = "200") int limit
+    ) {
+        return ResponseEntity.ok(vectorService.pendingCourses(from, to, cursor, Math.min(Math.max(limit, 1), 1000)));
+    }
+
     /** Backtest chronologique : Vector vs Speed Order vs SafeTurf Prediction vs Cheval Perf. */
     @GetMapping("/backtest")
     public ResponseEntity<Map<String, Object>> backtest(
