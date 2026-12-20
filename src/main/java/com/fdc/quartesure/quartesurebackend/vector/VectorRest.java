@@ -30,6 +30,15 @@ public class VectorRest {
         return r == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(r);
     }
 
+    /** Similarite a la demande : le front envoie le vectorInput calcule pour une course quelconque (hors T-15 / T-5). */
+    @PostMapping("/predict-live")
+    public ResponseEntity<PredictionResult> predictLive(@RequestBody VectorIngestRequest req) {
+        if (req == null || req.getCourseKey() == null || req.getRaceDate() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(vectorService.predictFromInput(req.getCourseKey(), req.getRaceDate(), req.getVectorInput()));
+    }
+
     /** Vectorise les analyses du Tracking dont l'arrivee officielle est connue (idempotent). */
     @PostMapping("/reindex")
     public ResponseEntity<Map<String, Object>> reindex() {

@@ -163,6 +163,29 @@ public class VectorService {
     }
 
     // ------------------------------------------------------------------
+    // Prediction a la demande (independante de T-15 / T-5)
+    // ------------------------------------------------------------------
+
+    /**
+     * Recherche de similarite pour une course dont le front a calcule le vectorInput a la demande.
+     * Anti-fuite : uniquement les courses strictement anterieures a raceDate.
+     */
+    @Transactional(readOnly = true)
+    public PredictionResult predictFromInput(String courseKey, LocalDate raceDate, JsonNode vectorInput) {
+        Extraction ex = VectorFeatureExtractor.extract(courseKey, raceDate, vectorInput);
+        if (ex.race() == null) {
+            return new PredictionResult(courseKey, false, ex.rejectedReason(), 0, 0, List.of(), List.of());
+        }
+        List<HistoricalRace> corpus = new ArrayList<>();
+        for (HistoricalRace h : loadCorpus()) {
+            if (h.race().raceDate().isBefore(raceDate)) {
+                corpus.add(h);
+            }
+        }
+        return VectorEngine.predict(ex.race(), corpus);
+    }
+
+    // ------------------------------------------------------------------
     // Backtest chronologique
     // ------------------------------------------------------------------
 
