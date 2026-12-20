@@ -24,15 +24,15 @@ public final class VectorFeatureExtractor {
     public static final int MIN_PARTANTS = 12;
     public static final int MAX_HORS_STAT = 1;
 
-    /** Blocs (chacun de 12 cases) : indice Speed, indice Prediction, ecart vitesse, ecart poids, ecart jockey, corde. */
-    public static final int BLOCKS = 6;
+    /** Blocs (chacun de 12 cases) : indice Speed, indice Prediction, ecart vitesse, ecart poids, corde. Le rang jockey est exclu (pas de classement date). */
+    public static final int BLOCKS = 5;
     public static final int DIM = BLOCKS * SLOTS;
 
     /**
      * Poids de chaque famille de criteres (hypothese de depart, a regler par backtest).
      * Cheval Perf n'y figure pas : c'est le referentiel, son indice est constant (1..12).
      */
-    static final double[] BLOCK_SHARE = {0.10, 0.25, 0.25, 0.10, 0.10, 0.05};
+    static final double[] BLOCK_SHARE = {0.10, 0.25, 0.25, 0.10, 0.05};
 
     private VectorFeatureExtractor() {
     }
@@ -109,12 +109,8 @@ public final class VectorFeatureExtractor {
             if (hasWeight && leader != null && h.weight != null && leader.weight != null && weights.length >= 3) {
                 v[idx(3, s)] = sdWeight == 0 ? 0 : clamp((h.weight - leader.weight) / sdWeight, -3, 3) / 3;
             }
-            // ecart de rang jockey avec le premier du Speed Order (signe conserve) : [-1, 1]
-            if (leader != null && h.jockey != null && leader.jockey != null) {
-                v[idx(4, s)] = clamp((h.jockey - leader.jockey) / d, -1, 1);
-            }
             if (hasCorde && h.corde != null) {
-                v[idx(5, s)] = clamp((h.corde - 1) / d, 0, 1);
+                v[idx(4, s)] = clamp((h.corde - 1) / d, 0, 1);
             }
         }
 
