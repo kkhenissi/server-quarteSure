@@ -21,7 +21,7 @@ public interface CurrentCourseStringFormatDao extends JpaRepository<CurrentCours
             SELECT t.id FROM current_course_string_format t
             WHERE to_date(left(t.id,8),'DDMMYYYY') BETWEEN to_date(:from,'YYYYMMDD') AND to_date(:to,'YYYYMMDD')
               AND (to_char(to_date(left(t.id,8),'DDMMYYYY'),'YYYYMMDD') || t.id) > :cursor
-              AND (SELECT count(*) FROM jsonb_array_elements((t.content::jsonb)->'participants') p
+              AND (SELECT count(*) FROM jsonb_array_elements(CAST(t.content AS jsonb)->'participants') p
                    WHERE p->>'statut' = 'PARTANT') >= 12
               AND NOT EXISTS (SELECT 1 FROM vector_race_profile v
                               WHERE v.course_key = replace(t.id,'-C','C') AND v.feature_version = :version)
