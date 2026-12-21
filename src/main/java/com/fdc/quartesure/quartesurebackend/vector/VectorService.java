@@ -148,7 +148,8 @@ public class VectorService {
     /** Prochaines courses stockees (>= 12 partants) non encore vectorisees, apres le curseur. */
     public List<String> pendingCourses(LocalDate from, LocalDate to, String cursor, int limit) {
         java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.BASIC_ISO_DATE;
-        return courseDao.findPendingVectorCourseIds(f.format(from), f.format(to), cursor == null ? "" : cursor, VERSION, limit);
+        return courseDao.findPendingVectorCourseIds(f.format(from), f.format(to), cursor == null ? "" : cursor, VERSION,
+                VectorFeatureExtractor.MIN_PARTANTS, limit);
     }
 
     // ------------------------------------------------------------------

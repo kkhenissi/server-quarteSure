@@ -1,5 +1,5 @@
 -- SafeTurf Vector Intelligence F2 : memoire historique vectorisee (une ligne = une course).
--- v1 sans pgvector : le vecteur (60 dimensions utiles, NaN = manquant) est stocke en texte et compare en Java.
+-- v1 sans pgvector : le vecteur (61 dimensions utiles dont le nombre de partants, NaN = manquant) est stocke en texte et compare en Java.
 -- Migration ulterieure possible vers pgvector (apres avoir traite les NaN).
 --
 -- Separation stricte avant/apres course :

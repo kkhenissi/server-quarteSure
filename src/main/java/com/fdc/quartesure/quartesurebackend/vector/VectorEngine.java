@@ -22,7 +22,7 @@ public final class VectorEngine {
     /** Poids du prior (voisins fictifs a la frequence theorique) : evite les scores extremes sur peu de donnees. */
     static final double PRIOR_WEIGHT = 5;
 
-    /** Poids quadratique de chaque dimension : part de sa famille / 12 (somme = 1). */
+    /** Poids quadratique de chaque dimension : part de sa famille / 12, plus le nombre de partants (somme = 1). */
     static final double[] W2 = buildWeights();
 
     private VectorEngine() {
@@ -37,9 +37,10 @@ public final class VectorEngine {
         for (int b = 0; b < VectorFeatureExtractor.BLOCKS; b++) {
             for (int s = 0; s < VectorFeatureExtractor.SLOTS; s++) {
                 w[VectorFeatureExtractor.idx(b, s)] =
-                        VectorFeatureExtractor.BLOCK_SHARE[b] / total / VectorFeatureExtractor.SLOTS;
+                        (1 - VectorFeatureExtractor.SIZE_SHARE) * VectorFeatureExtractor.BLOCK_SHARE[b] / total / VectorFeatureExtractor.SLOTS;
             }
         }
+        w[VectorFeatureExtractor.SIZE_IDX] = VectorFeatureExtractor.SIZE_SHARE;
         return w;
     }
 
@@ -92,6 +93,9 @@ public final class VectorEngine {
         double n = target.nbPartants();
         List<HorsePrediction> ranking = new ArrayList<>();
         for (int slot = 0; slot < VectorFeatureExtractor.SLOTS; slot++) {
+            if (target.slotNums()[slot] < 0) {
+                continue; // case vide (moins de 12 partants)
+            }
             double sw = 0, s1 = 0, s3 = 0, s4 = 0;
             for (Scored s : nb) {
                 Integer place = s.race().finish().get(s.race().race().slotNums()[slot]);

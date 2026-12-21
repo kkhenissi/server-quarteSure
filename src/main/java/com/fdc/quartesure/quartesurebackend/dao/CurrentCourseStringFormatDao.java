@@ -22,13 +22,13 @@ public interface CurrentCourseStringFormatDao extends JpaRepository<CurrentCours
             WHERE to_date(left(t.id,8),'DDMMYYYY') BETWEEN to_date(:from,'YYYYMMDD') AND to_date(:to,'YYYYMMDD')
               AND (to_char(to_date(left(t.id,8),'DDMMYYYY'),'YYYYMMDD') || t.id) > :cursor
               AND (SELECT count(*) FROM jsonb_array_elements(CAST(t.content AS jsonb)->'participants') p
-                   WHERE p->>'statut' = 'PARTANT') >= 12
+                   WHERE p->>'statut' = 'PARTANT') >= :minPartants
               AND NOT EXISTS (SELECT 1 FROM vector_race_profile v
                               WHERE v.course_key = replace(t.id,'-C','C') AND v.feature_version = :version)
             ORDER BY to_char(to_date(left(t.id,8),'DDMMYYYY'),'YYYYMMDD') || t.id
             LIMIT :limit
             """, nativeQuery = true)
     List<String> findPendingVectorCourseIds(@Param("from") String from, @Param("to") String to,
-                                            @Param("cursor") String cursor, @Param("version") String version,
+                                            @Param("cursor") String cursor, @Param("version") String version, @Param("minPartants") int minPartants,
                                             @Param("limit") int limit);
 }

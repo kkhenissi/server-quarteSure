@@ -55,10 +55,36 @@ class VectorEngineTest {
         LocalDate d = LocalDate.of(2026, 1, 1);
         assertNotNull(VectorFeatureExtractor.extract("A", d, vectorInput(12, 3, 0, 0, true)).race());
         assertNotNull(VectorFeatureExtractor.extract("A", d, vectorInput(16, 3, 1, 0, true)).race());
-        assertNull(VectorFeatureExtractor.extract("A", d, vectorInput(11, 3, 0, 0, true)).race());
+        assertNull(VectorFeatureExtractor.extract("A", d, vectorInput(7, 3, 0, 0, true)).race());
         assertNull(VectorFeatureExtractor.extract("A", d, vectorInput(14, 3, 2, 0, true)).race());
         assertNull(VectorFeatureExtractor.extract("A", d, vectorInput(14, 3, 0, 0, false)).race());
         assertNull(VectorFeatureExtractor.extract("A", d, MAPPER.createObjectNode()).race());
+    }
+
+    @Test
+    void uneCourseAnalyseeDeMoinsDe12PartantsRemplitSeulementSesCases() {
+        LocalDate d = LocalDate.of(2026, 1, 1);
+        ObjectNode in = vectorInput(9, 3, 0, 0, true);
+        assertNull(VectorFeatureExtractor.extract("A", d, vectorInput(7, 3, 0, 0, true)).race());
+        RaceVector r = VectorFeatureExtractor.extract("A", d, in).race();
+        assertNotNull(r);
+        assertEquals(VectorFeatureExtractor.DIM, r.vector().length);
+        assertEquals(-1, r.slotNums()[9]);
+        assertTrue(Double.isNaN(r.vector()[VectorFeatureExtractor.idx(0, 10)]));
+        assertFalse(Double.isNaN(r.vector()[VectorFeatureExtractor.idx(0, 8)]));
+        // la recherche fonctionne et ne classe que les 9 cases reelles
+        List<HistoricalRace> corpus = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            RaceVector h = race("H" + i, LocalDate.of(2025, 1, 1 + i), vectorInput(14, 3, 0, 100 * i, true));
+            Map<Integer, Integer> fin = new LinkedHashMap<>();
+            for (int s = 0; s < 12; s++) {
+                fin.put(h.slotNums()[s], s + 1);
+            }
+            corpus.add(new HistoricalRace(h, fin));
+        }
+        PredictionResult p = VectorEngine.predict(r, corpus);
+        assertTrue(p.eligible());
+        assertEquals(9, p.ranking().size());
     }
 
     @Test
@@ -118,6 +144,18 @@ class VectorEngineTest {
         assertNotEquals(vt[VectorFeatureExtractor.idx(2, 1)], vs[VectorFeatureExtractor.idx(2, 1)], 1e-3);
         assertTrue(VectorEngine.similarity(vt, vs) < 1.0);
         assertEquals(1.0, VectorEngine.similarity(vt, vt), 1e-9);
+    }
+
+    @Test
+    void leNombreDePartantsEstUnIndiceDeSimilarite() {
+        LocalDate d = LocalDate.of(2026, 1, 1);
+        RaceVector a = race("A", d, vectorInput(12, 3, 0, 0, true));
+        RaceVector same = race("B", d, vectorInput(12, 3, 0, 0, true));
+        RaceVector bigger = race("C", d, vectorInput(18, 3, 0, 0, true));
+        double sSame = VectorEngine.similarity(a.vector(), same.vector());
+        double sBigger = VectorEngine.similarity(a.vector(), bigger.vector());
+        assertTrue(sSame > sBigger, "a configuration egale, un lot de taille differente est moins similaire");
+        assertEquals(0.0, a.vector()[VectorFeatureExtractor.SIZE_IDX] - (12 - 8) / 12.0, 1e-9);
     }
 
     @Test

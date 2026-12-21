@@ -18,15 +18,22 @@ import java.util.*;
 public final class VectorFeatureExtractor {
 
     /** A incrementer a chaque changement de caracteristiques : evite de melanger deux modeles. */
-    public static final String FEATURE_VERSION = "F2";
+    public static final String FEATURE_VERSION = "F3";
 
     public static final int SLOTS = 12;
-    public static final int MIN_PARTANTS = 12;
+    /** Seuil commun a la memoire historique et a la course analysee. */
+    public static final int MIN_PARTANTS = 8;
     public static final int MAX_HORS_STAT = 1;
 
     /** Blocs (chacun de 12 cases) : indice Speed, indice Prediction, ecart vitesse, ecart poids, corde. Le rang jockey est exclu (pas de classement date). */
     public static final int BLOCKS = 5;
-    public static final int DIM = BLOCKS * SLOTS;
+    /** Derniere dimension : taille du lot (nombre de partants), normalisee sur [SIZE_MIN, SIZE_MIN + SIZE_SPAN]. */
+    public static final int SIZE_IDX = BLOCKS * SLOTS;
+    public static final int DIM = SIZE_IDX + 1;
+    static final int SIZE_MIN = 8;
+    static final int SIZE_SPAN = 12;
+    /** Part du poids total de la similarite portee par le nombre de partants (hypothese, a regler par backtest). */
+    static final double SIZE_SHARE = 0.15;
 
     /**
      * Poids de chaque famille de criteres (hypothese de depart, a regler par backtest).
@@ -37,15 +44,24 @@ public final class VectorFeatureExtractor {
     private VectorFeatureExtractor() {
     }
 
+    /** Memoire et course analysee : au moins {@link #MIN_PARTANTS} partants. */
     public static Extraction extract(String courseKey, LocalDate raceDate, JsonNode in) {
+        return extract(courseKey, raceDate, in, MIN_PARTANTS);
+    }
+
+    /**
+     * Au moins {@code minPartants} (8 par defaut). Avec moins de 12 partants, seules les cases 1 a n sont
+     * renseignees ; les autres restent NaN (jamais 0) et la similarite ne porte que sur les cases communes.
+     */
+    public static Extraction extract(String courseKey, LocalDate raceDate, JsonNode in, int minPartants) {
         if (in == null || in.isMissingNode() || !"F2".equals(in.path("version").asText())) {
             return reject("vectorInput F2 absent");
         }
         JsonNode horsesNode = in.path("horses");
         int n = in.path("nbPartants").asInt(horsesNode.size());
         int horsStat = in.path("horsStat").asInt(Integer.MAX_VALUE);
-        if (n < MIN_PARTANTS) {
-            return reject(n + " partants (minimum " + MIN_PARTANTS + ")");
+        if (n < minPartants) {
+            return reject(n + " partants (minimum " + minPartants + ")");
         }
         if (horsStat > MAX_HORS_STAT) {
             return reject(horsStat + " chevaux hors statistique (maximum " + MAX_HORS_STAT + ")");
@@ -74,9 +90,9 @@ public final class VectorFeatureExtractor {
                 slots[h.perf - 1] = h;
             }
         }
-        for (H s : slots) {
-            if (s == null) {
-                return reject("Top 12 Cheval Perf incomplet");
+        for (int s = 0; s < Math.min(n, SLOTS); s++) {
+            if (slots[s] == null) {
+                return reject("Top " + Math.min(n, SLOTS) + " Cheval Perf incomplet");
             }
         }
 
@@ -95,6 +111,9 @@ public final class VectorFeatureExtractor {
         Arrays.fill(v, Double.NaN);
         for (int s = 0; s < SLOTS; s++) {
             H h = slots[s];
+            if (h == null) {
+                continue; // course de moins de 12 partants : case vide, reste NaN
+            }
             if (h.speedRank != null) {
                 v[idx(0, s)] = clamp((h.speedRank - 1) / d, 0, 1);
             }
@@ -114,9 +133,11 @@ public final class VectorFeatureExtractor {
             }
         }
 
+        v[SIZE_IDX] = clamp((n - SIZE_MIN) / (double) SIZE_SPAN, 0, 1);
+
         int[] nums = new int[SLOTS];
         for (int s = 0; s < SLOTS; s++) {
-            nums[s] = slots[s].num;
+            nums[s] = slots[s] == null ? -1 : slots[s].num;
         }
         Family fam = !hasWeight ? Family.TROT : (hasCorde ? Family.GALOP_CORDE : Family.GALOP);
 
