@@ -27,6 +27,7 @@ class VectorEngineTest {
         in.put("horsStat", horsStat);
         in.put("hasCorde", false);
         in.put("hasWeight", true);
+        in.put("discipline", "PLAT");
         in.put("perfInformative", perfInformative);
         ArrayNode horses = in.putArray("horses");
         for (int perf = 1; perf <= n; perf++) {
@@ -159,6 +160,23 @@ class VectorEngineTest {
     }
 
     @Test
+    void lAtteleLeMonteEtLeGalopNeSeComparentJamais() {
+        LocalDate d = LocalDate.of(2026, 1, 1);
+        ObjectNode monte = vectorInput(14, 3, 0, 0, true);
+        monte.put("discipline", "MONTE");
+        ObjectNode haie = vectorInput(14, 3, 0, 0, true);
+        haie.put("discipline", "HAIE");
+        ObjectNode inconnue = vectorInput(14, 3, 0, 0, true);
+        inconnue.put("discipline", "AUTRE");
+        RaceVector m = race("M", LocalDate.of(2026, 6, 1), monte);
+        RaceVector h = race("H", d, haie);
+        assertEquals(Family.TROT_MONTE, m.family());
+        assertEquals(Family.HAIE, h.family());
+        assertEquals(0, VectorEngine.predict(m, List.of(new HistoricalRace(h, Map.of(1, 1)))).similarRaces());
+        assertNull(VectorFeatureExtractor.extract("X", d, inconnue).race());
+    }
+
+    @Test
     void lesPoidsDuNoyauSontNormalises() {
         double s = 0;
         for (double w : VectorEngine.W2) {
@@ -203,10 +221,11 @@ class VectorEngineTest {
     void lesFamillesDeCoursesNeSeMelangentPas() {
         ObjectNode trot = vectorInput(14, 3, 0, 0, true);
         trot.put("hasWeight", false);
+        trot.put("discipline", "ATTELE");
         RaceVector t = race("T", LocalDate.of(2026, 6, 1), trot);
         RaceVector g = race("G", LocalDate.of(2026, 1, 1), vectorInput(14, 3, 0, 0, true));
-        assertEquals(Family.TROT, t.family());
-        assertEquals(Family.GALOP, g.family());
+        assertEquals(Family.TROT_ATTELE, t.family());
+        assertEquals(Family.PLAT, g.family());
 
         PredictionResult res = VectorEngine.predict(t, List.of(new HistoricalRace(g, Map.of(1, 1))));
         assertEquals(0, res.similarRaces());

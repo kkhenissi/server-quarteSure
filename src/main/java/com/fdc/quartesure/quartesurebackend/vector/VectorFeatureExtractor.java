@@ -18,7 +18,7 @@ import java.util.*;
 public final class VectorFeatureExtractor {
 
     /** A incrementer a chaque changement de caracteristiques : evite de melanger deux modeles. */
-    public static final String FEATURE_VERSION = "F3";
+    public static final String FEATURE_VERSION = "F4";
 
     public static final int SLOTS = 12;
     /** Seuil commun a la memoire historique et a la course analysee. */
@@ -139,10 +139,26 @@ public final class VectorFeatureExtractor {
         for (int s = 0; s < SLOTS; s++) {
             nums[s] = slots[s] == null ? -1 : slots[s].num;
         }
-        Family fam = !hasWeight ? Family.TROT : (hasCorde ? Family.GALOP_CORDE : Family.GALOP);
+        Family fam = familyOf(in.path("discipline").asText(""), hasCorde);
+        if (fam == null) {
+            return reject("discipline absente ou inconnue");
+        }
 
         return new Extraction(new RaceVector(courseKey, raceDate, fam, n, horsStat, v, nums,
                 orderBy(horses, h -> h.speedRank), orderBy(horses, h -> h.predictionRank)), null);
+    }
+
+    /** Famille de comparaison deduite de la discipline PMU (null si inconnue). */
+    static Family familyOf(String discipline, boolean hasCorde) {
+        return switch (discipline) {
+            case "ATTELE" -> Family.TROT_ATTELE;
+            case "MONTE" -> Family.TROT_MONTE;
+            case "PLAT" -> hasCorde ? Family.PLAT_CORDE : Family.PLAT;
+            case "HAIE" -> Family.HAIE;
+            case "STEEPLECHASE" -> Family.STEEPLECHASE;
+            case "CROSS" -> Family.CROSS;
+            default -> null;
+        };
     }
 
     static int idx(int block, int slot) {

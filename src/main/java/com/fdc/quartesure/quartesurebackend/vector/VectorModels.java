@@ -10,9 +10,9 @@ public final class VectorModels {
     private VectorModels() {
     }
 
-    /** Familles de courses comparables entre elles (ingredients differents : poids en galop, corde au plat < 1900 m). */
+    /** Familles de courses comparables entre elles : une famille par discipline (+ corde au plat < 1900 m). Filtre dur, jamais melangees. */
     public enum Family {
-        TROT, GALOP_CORDE, GALOP
+        TROT_ATTELE, TROT_MONTE, PLAT_CORDE, PLAT, HAIE, STEEPLECHASE, CROSS
     }
 
     /**
