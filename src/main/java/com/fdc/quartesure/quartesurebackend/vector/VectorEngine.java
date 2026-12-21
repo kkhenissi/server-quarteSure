@@ -83,6 +83,11 @@ public final class VectorEngine {
         scored.sort((x, y) -> Double.compare(y.sim(), x.sim()));
         List<Scored> nb = scored.subList(0, Math.min(NEIGHBOURS, scored.size()));
 
+        if (nb.isEmpty()) {
+            // Aucun voisin : le classement ne serait que le prior theorique (identique pour toutes les courses)
+            return new PredictionResult(target.courseKey(), false,
+                    "aucune course similaire en memoire (lancer le batch de rejeu)", 0, 0, List.of(), List.of());
+        }
         double avgSim = nb.stream().mapToDouble(Scored::sim).average().orElse(0);
         List<SimilarRace> top = new ArrayList<>();
         for (int i = 0; i < Math.min(10, nb.size()); i++) {
