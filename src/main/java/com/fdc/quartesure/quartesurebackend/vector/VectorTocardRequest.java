@@ -1,0 +1,34 @@
+package com.fdc.quartesure.quartesurebackend.vector;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+
+/** Alerte tocard envoyee par le Tracking (a l'emission, puis de nouveau quand l'arrivee est connue). */
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class VectorTocardRequest {
+
+    private String courseKey;
+    private LocalDate raceDate;
+    private String hippodrome;
+    private String discipline;
+    private Integer horseNumber;
+    private String horseName;
+    private Double odds;
+    private Integer vectorRank;
+    private Double score;
+    private Double probTop1;
+    private Double probTop3;
+    private Double probTop4;
+    private Integer similarRaces;
+    private Double averageSimilarity;
+    private Integer minutesBefore;
+    private Long alertAt;
+    /** Arrivee officielle [[3],[7],...] ; absente a l'emission de l'alerte. */
+    private JsonNode arrival;
+}

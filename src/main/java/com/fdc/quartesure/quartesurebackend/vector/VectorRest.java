@@ -55,6 +55,17 @@ public class VectorRest {
         return ResponseEntity.ok(vectorService.ingest(races));
     }
 
+    /** Enregistre une alerte tocard du Tracking (et, plus tard, son resultat). Idempotent. */
+    @PostMapping("/tocard")
+    public ResponseEntity<Map<String, Object>> tocard(@RequestBody VectorTocardRequest req) {
+        if (req == null || req.getCourseKey() == null || req.getRaceDate() == null
+                || req.getHorseNumber() == null || req.getHorseNumber() <= 0
+                || req.getOdds() == null || req.getOdds() <= 0 || req.getVectorRank() == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "alerte tocard incomplete"));
+        }
+        return ResponseEntity.ok(vectorService.saveTocard(req));
+    }
+
     /** Taille de la memoire vectorielle (total, historique, tracking). */
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> stats() {

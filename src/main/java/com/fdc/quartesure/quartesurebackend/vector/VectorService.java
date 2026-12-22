@@ -15,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fdc.quartesure.quartesurebackend.POJO.VectorTocardAlert;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -34,6 +35,7 @@ public class VectorService {
     private final TrackingRaceResultDao resultDao;
     private final VectorRaceProfileDao profileDao;
     private final com.fdc.quartesure.quartesurebackend.dao.CurrentCourseStringFormatDao courseDao;
+    private final com.fdc.quartesure.quartesurebackend.dao.VectorTocardAlertDao tocardDao;
     private final ObjectMapper mapper;
 
     // ------------------------------------------------------------------
@@ -124,6 +126,56 @@ public class VectorService {
         out.put("unchanged", unchanged);
         out.put("rejected", rejected);
         out.put("totalHistorical", profileDao.countByFeatureVersionAndSource(VERSION, SRC_HISTORICAL));
+        return out;
+    }
+
+    // ------------------------------------------------------------------
+    // Alertes tocard
+    // ------------------------------------------------------------------
+
+    /** Rang maximal de l arrivee pour considerer le tocard comme reussi. */
+    static final int TOCARD_HIT_RANK = 4;
+
+    /** Enregistre (ou met a jour) une alerte tocard ; l arrivee, si fournie, fixe le resultat. Idempotent. */
+    @Transactional
+    public Map<String, Object> saveTocard(VectorTocardRequest r) {
+        String key = r.getCourseKey() + "#" + r.getHorseNumber() + "#tocard";
+        VectorTocardAlert a = tocardDao.findByAlertKey(key).orElseGet(VectorTocardAlert::new);
+        boolean created = a.getId() == null;
+        if (created) {
+            a.setAlertKey(key);
+            a.setCourseKey(r.getCourseKey());
+            a.setRaceDate(r.getRaceDate());
+            a.setHippodrome(r.getHippodrome());
+            a.setDiscipline(r.getDiscipline());
+            a.setHorseNumber(r.getHorseNumber());
+            a.setHorseName(r.getHorseName());
+            a.setOdds(r.getOdds());
+            a.setVectorRank(r.getVectorRank());
+            a.setScore(r.getScore());
+            a.setProbTop1(r.getProbTop1());
+            a.setProbTop3(r.getProbTop3());
+            a.setProbTop4(r.getProbTop4());
+            a.setSimilarRaces(r.getSimilarRaces());
+            a.setAverageSimilarity(r.getAverageSimilarity());
+            a.setMinutesBefore(r.getMinutesBefore());
+            a.setAlertAt(r.getAlertAt());
+        }
+        Map<Integer, Integer> finish = VectorFeatureExtractor.parseFinish(r.getArrival());
+        if (!finish.isEmpty()) {
+            Integer place = finish.get(r.getHorseNumber());
+            a.setHit(place != null && place <= TOCARD_HIT_RANK);
+            try {
+                a.setResultJson(mapper.writeValueAsString(r.getArrival()));
+            } catch (Exception e) {
+                a.setResultJson(null);
+            }
+        }
+        tocardDao.save(a);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("alertKey", key);
+        out.put("created", created);
+        out.put("hit", a.getHit());
         return out;
     }
 

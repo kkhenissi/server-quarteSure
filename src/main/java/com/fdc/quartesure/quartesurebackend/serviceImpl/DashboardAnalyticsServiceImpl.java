@@ -59,6 +59,9 @@ public class DashboardAnalyticsServiceImpl
 
     private final TrackingAlertDao trackingAlertDao;
 
+    /** Alertes « tocard » (Vector Intelligence), independantes du pipeline Tracking. */
+    private final com.fdc.quartesure.quartesurebackend.dao.VectorTocardAlertDao vectorTocardAlertDao;
+
     private final TrackingAlertEvaluationService
             trackingAlertEvaluationService;
 
@@ -597,11 +600,32 @@ public class DashboardAnalyticsServiceImpl
             );
         }
 
+        // Alertes tocard : reussite = cheval dans les 4 premiers ; seules les alertes dont l'arrivee est connue comptent.
+        TrackingPerformanceWrapper tocard =
+                new TrackingPerformanceWrapper(
+                        "Tocard - T20", "#ec4899", 0, 0
+                );
+
+        for (com.fdc.quartesure.quartesurebackend.POJO.VectorTocardAlert t
+                : vectorTocardAlertDao.findByRaceDateBetween(startDate, endDate)) {
+
+            if (t.getHit() == null) {
+                continue;
+            }
+
+            tocard.setTotal(tocard.getTotal() + 1);
+
+            if (Boolean.TRUE.equals(t.getHit())) {
+                tocard.setSuccesses(tocard.getSuccesses() + 1);
+            }
+        }
+
         return List.of(
                 candidate,
                 surprise,
                 open,
-                dutching
+                dutching,
+                tocard
         );
     }
 
