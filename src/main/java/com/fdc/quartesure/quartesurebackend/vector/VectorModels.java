@@ -51,11 +51,16 @@ public final class VectorModels {
             double score,
             double pTop1,
             double pTop3,
-            double pTop4
+            double pTop4,
+            /** Nombre de courses similaires ou cette case (rang Cheval Perf) a fini dans les 4 premiers */
+            int votes,
+            /** Memes votes ponderes par la similarite de chaque course */
+            double weightedVotes
     ) {
     }
 
-    public record SimilarRace(String courseKey, LocalDate raceDate, double similarity) {
+    /** top4Slots : cases (rangs Cheval Perf, 1 = premier) des 4 premiers de l arrivee de cette course. */
+    public record SimilarRace(String courseKey, LocalDate raceDate, double similarity, List<Integer> top4Slots) {
     }
 
     public record PredictionResult(

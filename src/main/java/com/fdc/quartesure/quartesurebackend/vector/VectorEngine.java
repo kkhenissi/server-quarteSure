@@ -92,7 +92,18 @@ public final class VectorEngine {
         List<SimilarRace> top = new ArrayList<>();
         for (int i = 0; i < Math.min(10, nb.size()); i++) {
             Scored s = nb.get(i);
-            top.add(new SimilarRace(s.race().race().courseKey(), s.race().race().raceDate(), round(s.sim())));
+            top.add(new SimilarRace(s.race().race().courseKey(), s.race().race().raceDate(), round(s.sim()),
+                    top4Slots(s.race()).stream().map(x -> x + 1).toList()));
+        }
+
+        // Votes : pour chaque course similaire, les cases (rangs Cheval Perf) des 4 premiers de son arrivee
+        int[] votes = new int[VectorFeatureExtractor.SLOTS];
+        double[] weighted = new double[VectorFeatureExtractor.SLOTS];
+        for (Scored s : nb) {
+            for (int slot : top4Slots(s.race())) {
+                votes[slot]++;
+                weighted[slot] += s.sim();
+            }
         }
 
         double n = target.nbPartants();
@@ -118,11 +129,37 @@ public final class VectorEngine {
             double p4 = (s4 + PRIOR_WEIGHT * 4 / n) / wt;
             double score = 100 * (0.25 * p1 + 0.35 * p3 + 0.40 * p4);
             ranking.add(new HorsePrediction(target.slotNums()[slot], slot + 1,
-                    round(score), round(p1), round(p3), round(p4)));
+                    round(score), round(p1), round(p3), round(p4), votes[slot], round(weighted[slot])));
         }
-        ranking.sort((a, b) -> Double.compare(b.score(), a.score()));
+        // Classement : cases les plus souvent dans les 4 premiers des courses similaires (puis votes ponderes, puis score)
+        ranking.sort(Comparator.comparingInt(HorsePrediction::votes).reversed()
+                .thenComparing(Comparator.comparingDouble(HorsePrediction::weightedVotes).reversed())
+                .thenComparing(Comparator.comparingDouble(HorsePrediction::score).reversed())
+                .thenComparingInt(HorsePrediction::slot));
 
         return new PredictionResult(target.courseKey(), true, null, nb.size(), round(avgSim), ranking, top);
+    }
+
+    /** Cases (0-based, ordre Cheval Perf) des chevaux classes 1 a 4 a l arrivee ; un cheval hors Top 12 est ignore. */
+    static List<Integer> top4Slots(HistoricalRace h) {
+        List<Map.Entry<Integer, Integer>> placed = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> e : h.finish().entrySet()) {
+            if (e.getValue() <= 4) {
+                placed.add(e);
+            }
+        }
+        placed.sort(Map.Entry.comparingByValue());
+        int[] nums = h.race().slotNums();
+        List<Integer> slots = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> e : placed) {
+            for (int s = 0; s < nums.length; s++) {
+                if (nums[s] == e.getKey()) {
+                    slots.add(s);
+                    break;
+                }
+            }
+        }
+        return slots;
     }
 
     private static double round(double x) {

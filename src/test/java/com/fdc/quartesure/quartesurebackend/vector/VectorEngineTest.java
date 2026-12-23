@@ -177,6 +177,32 @@ class VectorEngineTest {
     }
 
     @Test
+    void lesVotesComptentLesCasesDesQuatrePremiersDesCoursesSimilaires() {
+        RaceVector target = race("T", LocalDate.of(2026, 6, 1), vectorInput(14, 3, 0, 0, true));
+        List<HistoricalRace> corpus = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            RaceVector h = race("H" + i, LocalDate.of(2025, 1, 1 + i), vectorInput(14, 3, 0, 100 * (i + 1), true));
+            Map<Integer, Integer> fin = new LinkedHashMap<>();
+            // arrivee : cases 7, 2, 5 puis un cheval hors Top 12 (ignore), puis le reste
+            fin.put(h.slotNums()[6], 1);
+            fin.put(h.slotNums()[1], 2);
+            fin.put(h.slotNums()[4], 3);
+            fin.put(9999, 4);
+            fin.put(h.slotNums()[0], 5);
+            corpus.add(new HistoricalRace(h, fin));
+        }
+        PredictionResult p = VectorEngine.predict(target, corpus);
+        assertEquals(List.of(7, 2, 5), p.topSimilarRaces().get(0).top4Slots());
+        Map<Integer, Integer> votes = new HashMap<>();
+        p.ranking().forEach(h -> votes.put(h.slot(), h.votes()));
+        assertEquals(6, votes.get(7));
+        assertEquals(6, votes.get(2));
+        assertEquals(6, votes.get(5));
+        assertEquals(0, votes.get(1));
+        assertEquals(Set.of(7, 2, 5), new HashSet<>(p.ranking().subList(0, 3).stream().map(HorsePrediction::slot).toList()));
+    }
+
+    @Test
     void lesPoidsDuNoyauSontNormalises() {
         double s = 0;
         for (double w : VectorEngine.W2) {
