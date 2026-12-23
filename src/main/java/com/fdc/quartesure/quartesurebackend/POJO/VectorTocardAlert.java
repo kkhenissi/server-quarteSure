@@ -33,7 +33,7 @@ public class VectorTocardAlert {
     private LocalDate raceDate;
 
     /** LIVE ou TEST */
-    @Column(name = "origin", nullable = false, length = 10)
+    @Column(name = "origin", length = 10, columnDefinition = "VARCHAR(10) DEFAULT 'LIVE'")
     private String origin = "LIVE";
 
     @Column(name = "hippodrome")

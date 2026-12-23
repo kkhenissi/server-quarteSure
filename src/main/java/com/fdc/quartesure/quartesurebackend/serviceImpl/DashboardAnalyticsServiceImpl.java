@@ -613,6 +613,8 @@ public class DashboardAnalyticsServiceImpl
                         "Tocard - T20", "#ec4899", 0, 0
                 );
 
+        // Une erreur sur les alertes tocard (table absente, colonne manquante) ne doit jamais casser le dashboard.
+        try {
         for (com.fdc.quartesure.quartesurebackend.POJO.VectorTocardAlert t
                 : vectorTocardAlertDao.findByRaceDateBetween(startDate, endDate)) {
 
@@ -639,6 +641,11 @@ public class DashboardAnalyticsServiceImpl
             if (Boolean.TRUE.equals(t.getHit())) {
                 tocard.setSuccesses(tocard.getSuccesses() + 1);
             }
+        }
+        } catch (Exception e) {
+            log.warn("[DASHBOARD-TRACKING] Alertes tocard ignorees : {}", e.getMessage());
+            tocard.setTotal(0);
+            tocard.setSuccesses(0);
         }
 
         return List.of(
