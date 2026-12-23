@@ -53,6 +53,8 @@ public class DashboardAnalyticsServiceImpl
 
     /** Doit rester egal a tocard.speedTopN du front (tracking.models.ts). */
     private static final int TOCARD_SPEED_TOP_N = 5;
+    /** Rang Speed Order + rang Prediction <= 8 ; doit rester egal a tocard.maxRankSum du front. */
+    private static final int TOCARD_MAX_RANK_SUM = 8;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
 
