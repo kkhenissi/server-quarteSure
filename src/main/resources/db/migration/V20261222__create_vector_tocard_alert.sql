@@ -1,5 +1,6 @@
 -- Alertes « tocard » : a T-20, l'analyse vectorielle place un cheval dans son Top 4 alors que sa cote depasse le seuil.
 -- Table independante du pipeline Tracking (phases T15 / T5) : aucune FK, aucune modification des tables existantes.
+-- origin : LIVE (alerte reelle) ou TEST (rejeu manuel).
 -- hit = le cheval est dans les 4 premiers de l'arrivee officielle ; NULL tant que l'arrivee n'est pas connue.
 
 CREATE TABLE IF NOT EXISTS vector_tocard_alert (
@@ -7,6 +8,7 @@ CREATE TABLE IF NOT EXISTS vector_tocard_alert (
     alert_key VARCHAR(255) NOT NULL UNIQUE,
     course_key VARCHAR(255) NOT NULL,
     race_date DATE NOT NULL,
+    origin VARCHAR(10) NOT NULL DEFAULT 'LIVE',
     hippodrome VARCHAR(255),
     discipline VARCHAR(255),
     horse_number INTEGER NOT NULL,

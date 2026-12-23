@@ -144,6 +144,7 @@ public class VectorService {
         boolean created = a.getId() == null;
         if (created) {
             a.setAlertKey(key);
+            a.setOrigin("TEST".equals(r.getOrigin()) ? "TEST" : "LIVE");
             a.setCourseKey(r.getCourseKey());
             a.setRaceDate(r.getRaceDate());
             a.setHippodrome(r.getHippodrome());

@@ -14,6 +14,8 @@ import java.time.LocalDate;
 public class VectorTocardRequest {
 
     private String courseKey;
+    /** LIVE (alerte reelle a T-20) ou TEST (rejeu manuel sans fenetre de temps) ; LIVE par defaut. */
+    private String origin;
     private LocalDate raceDate;
     private String hippodrome;
     private String discipline;

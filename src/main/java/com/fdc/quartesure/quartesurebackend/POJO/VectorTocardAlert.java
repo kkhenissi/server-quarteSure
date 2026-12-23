@@ -32,6 +32,10 @@ public class VectorTocardAlert {
     @Column(name = "race_date", nullable = false)
     private LocalDate raceDate;
 
+    /** LIVE ou TEST */
+    @Column(name = "origin", nullable = false, length = 10)
+    private String origin = "LIVE";
+
     @Column(name = "hippodrome")
     private String hippodrome;
 
