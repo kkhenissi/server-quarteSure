@@ -53,6 +53,8 @@ public class DashboardAnalyticsServiceImpl
 
     /** Doit rester egal a tocard.speedTopN du front (tracking.models.ts). */
     private static final int TOCARD_SPEED_TOP_N = 5;
+    /** Cote strictement superieure a 25 ; doit rester egal a tocard.minOdds du front. */
+    private static final double TOCARD_MIN_ODDS = 25;
     /** Rang Speed Order + rang Prediction <= 8 ; doit rester egal a tocard.maxRankSum du front. */
     private static final int TOCARD_MAX_RANK_SUM = 8;
 
@@ -615,6 +617,20 @@ public class DashboardAnalyticsServiceImpl
                 : vectorTocardAlertDao.findByRaceDateBetween(startDate, endDate)) {
 
             if (t.getHit() == null) {
+                continue;
+            }
+
+            // Regle reelle de l alerte tocard (les alertes de test sans filtre et les anciens seuils sont ecartes)
+            if (t.getOdds() == null || t.getOdds() <= TOCARD_MIN_ODDS) {
+                continue;
+            }
+
+            if (t.getSpeedRank() != null && t.getSpeedRank() > TOCARD_SPEED_TOP_N) {
+                continue;
+            }
+
+            if (t.getSpeedRank() != null
+                    && (t.getPredictionRank() == null || t.getSpeedRank() + t.getPredictionRank() > TOCARD_MAX_RANK_SUM)) {
                 continue;
             }
 
