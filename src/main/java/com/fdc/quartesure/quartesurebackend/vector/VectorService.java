@@ -153,6 +153,10 @@ public class VectorService {
             a.setHorseName(r.getHorseName());
             a.setOdds(r.getOdds());
             a.setVectorRank(r.getVectorRank());
+            a.setSpeedRank(r.getSpeedRank());
+            a.setPredictionRank(r.getPredictionRank());
+            a.setVotes(r.getVotes());
+            a.setNbPartants(r.getNbPartants());
             a.setScore(r.getScore());
             a.setProbTop1(r.getProbTop1());
             a.setProbTop3(r.getProbTop3());

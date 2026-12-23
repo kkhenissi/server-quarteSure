@@ -51,6 +51,9 @@ public class DashboardAnalyticsServiceImpl
     private static final ZoneId RACE_ZONE =
             ZoneId.of("Europe/Paris");
 
+    /** Doit rester egal a tocard.speedTopN du front (tracking.models.ts). */
+    private static final int TOCARD_SPEED_TOP_N = 5;
+
     private final TrackingAnalysisDao trackingAnalysisDao;
 
     private final TrackingRaceResultDao trackingRaceResultDao;

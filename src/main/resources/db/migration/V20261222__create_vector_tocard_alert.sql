@@ -15,6 +15,10 @@ CREATE TABLE IF NOT EXISTS vector_tocard_alert (
     horse_name VARCHAR(255),
     odds DOUBLE PRECISION NOT NULL,
     vector_rank INTEGER NOT NULL,
+    speed_rank INTEGER,
+    prediction_rank INTEGER,
+    votes INTEGER,
+    nb_partants INTEGER,
     score DOUBLE PRECISION,
     p_top1 DOUBLE PRECISION,
     p_top3 DOUBLE PRECISION,
@@ -29,3 +33,9 @@ CREATE TABLE IF NOT EXISTS vector_tocard_alert (
 );
 
 CREATE INDEX IF NOT EXISTS idx_vector_tocard_date ON vector_tocard_alert (race_date);
+
+-- Tables deja creees avant l ajout de ces colonnes
+ALTER TABLE vector_tocard_alert ADD COLUMN IF NOT EXISTS speed_rank INTEGER;
+ALTER TABLE vector_tocard_alert ADD COLUMN IF NOT EXISTS prediction_rank INTEGER;
+ALTER TABLE vector_tocard_alert ADD COLUMN IF NOT EXISTS votes INTEGER;
+ALTER TABLE vector_tocard_alert ADD COLUMN IF NOT EXISTS nb_partants INTEGER;

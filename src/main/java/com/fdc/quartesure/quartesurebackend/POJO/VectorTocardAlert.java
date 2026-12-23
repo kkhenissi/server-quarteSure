@@ -54,6 +54,18 @@ public class VectorTocardAlert {
     @Column(name = "vector_rank", nullable = false)
     private Integer vectorRank;
 
+    @Column(name = "speed_rank")
+    private Integer speedRank;
+
+    @Column(name = "prediction_rank")
+    private Integer predictionRank;
+
+    @Column(name = "votes")
+    private Integer votes;
+
+    @Column(name = "nb_partants")
+    private Integer nbPartants;
+
     @Column(name = "score")
     private Double score;
 
