@@ -168,6 +168,9 @@ public class VectorService {
             a.setMinutesBefore(r.getMinutesBefore());
             a.setAlertAt(r.getAlertAt());
         }
+        if (!created && r.getJockeyZ() != null) {
+            a.setJockeyZ(r.getJockeyZ()); // un nouveau test remplace le z enregistre (formule brute)
+        }
         Map<Integer, Integer> finish = VectorFeatureExtractor.parseFinish(r.getArrival());
         if (!finish.isEmpty()) {
             Integer place = finish.get(r.getHorseNumber());

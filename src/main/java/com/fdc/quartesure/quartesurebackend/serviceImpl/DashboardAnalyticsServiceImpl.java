@@ -63,7 +63,7 @@ public class DashboardAnalyticsServiceImpl
     private static final int TOCARD_VECTOR_RANK = 4;
     /** Rang Jockey maximum exige (<=, 0 = desactive) ; doit rester egal a tocard.jockeyTopN du front. */
     private static final int TOCARD_JOCKEY_TOP_N = 0;
-    /** z-score jockey minimum exige (>=) ; doit rester egal a tocard.jockeyMinZ du front. */
+    /** z-score jockey BRUT sans nettoyage minimum exige (>=) ; doit rester egal a tocard.jockeyMinZ du front. */
     private static final double TOCARD_JOCKEY_MIN_Z = 0.0;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
