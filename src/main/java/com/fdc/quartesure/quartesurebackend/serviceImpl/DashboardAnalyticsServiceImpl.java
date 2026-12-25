@@ -52,13 +52,15 @@ public class DashboardAnalyticsServiceImpl
             ZoneId.of("Europe/Paris");
 
     /** Doit rester egal a tocard.speedTopN du front (tracking.models.ts). */
-    private static final int TOCARD_SPEED_TOP_N = 5;
+    private static final int TOCARD_SPEED_TOP_N = 0;
     /** Cote strictement superieure a 25 ; doit rester egal a tocard.minOdds du front. */
     private static final double TOCARD_MIN_ODDS = 25;
     /** Rang Speed Order + rang Prediction <= 3 ; doit rester egal a tocard.maxRankSum du front. */
-    private static final int TOCARD_MAX_RANK_SUM = 3;
+    private static final int TOCARD_MAX_RANK_SUM = 0;
     /** Rang Prediction exige (===) ; doit rester egal a tocard.predictionRank du front. */
     private static final int TOCARD_PREDICTION_RANK = 1;
+    /** Rang vectoriel exige (===) ; doit rester egal a tocard.vectorRank du front. */
+    private static final int TOCARD_VECTOR_RANK = 1;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
 
@@ -629,15 +631,19 @@ public class DashboardAnalyticsServiceImpl
                 continue;
             }
 
-            if (t.getSpeedRank() != null && t.getSpeedRank() > TOCARD_SPEED_TOP_N) {
+            if (TOCARD_SPEED_TOP_N > 0 && t.getSpeedRank() != null && t.getSpeedRank() > TOCARD_SPEED_TOP_N) {
                 continue;
             }
 
-            if (t.getSpeedRank() != null
+            if (TOCARD_MAX_RANK_SUM > 0 && t.getSpeedRank() != null
                     && (t.getPredictionRank() == null || t.getSpeedRank() + t.getPredictionRank() > TOCARD_MAX_RANK_SUM)) {
                 continue;
             }
-            if (t.getSpeedRank() != null && (t.getPredictionRank() == null || t.getPredictionRank() != TOCARD_PREDICTION_RANK)) {
+            if (t.getVectorRank() == null || t.getVectorRank() != TOCARD_VECTOR_RANK) {
+                continue;
+            }
+
+            if (t.getPredictionRank() == null || t.getPredictionRank() != TOCARD_PREDICTION_RANK) {
                 continue;
             }
 
