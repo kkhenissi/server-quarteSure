@@ -58,7 +58,7 @@ public class DashboardAnalyticsServiceImpl
     /** Rang Speed Order + rang Prediction <= 3 ; doit rester egal a tocard.maxRankSum du front. */
     private static final int TOCARD_MAX_RANK_SUM = 0;
     /** Rang Prediction maximum exige (<=) ; doit rester egal a tocard.predictionRank du front. */
-    private static final int TOCARD_PREDICTION_RANK = 3;
+    private static final int TOCARD_PREDICTION_RANK = 5;
     /** Rang vectoriel maximum exige (<=) ; doit rester egal a tocard.vectorRank du front. */
     private static final int TOCARD_VECTOR_RANK = 4;
     /** Rang Jockey maximum exige (<=, 0 = desactive) ; doit rester egal a tocard.jockeyTopN du front. */
