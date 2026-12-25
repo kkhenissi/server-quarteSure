@@ -60,6 +60,9 @@ public class VectorTocardAlert {
     @Column(name = "prediction_rank")
     private Integer predictionRank;
 
+    @Column(name = "jockey_rank")
+    private Integer jockeyRank;
+
     @Column(name = "votes")
     private Integer votes;
 

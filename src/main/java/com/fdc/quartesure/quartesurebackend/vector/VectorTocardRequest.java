@@ -26,6 +26,7 @@ public class VectorTocardRequest {
     /** Rang Speed Order (>=), rang SafeTurf Prediction (>=), votes vectoriels et taille du lot : pour analyser les filtres. */
     private Integer speedRank;
     private Integer predictionRank;
+    private Integer jockeyRank;
     private Integer votes;
     private Integer nbPartants;
     private Double score;

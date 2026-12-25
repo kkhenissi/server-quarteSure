@@ -61,6 +61,8 @@ public class DashboardAnalyticsServiceImpl
     private static final int TOCARD_PREDICTION_RANK = 3;
     /** Rang vectoriel maximum exige (<=) ; doit rester egal a tocard.vectorRank du front. */
     private static final int TOCARD_VECTOR_RANK = 4;
+    /** Rang Jockey maximum exige (<=, 0 = desactive) ; doit rester egal a tocard.jockeyTopN du front. */
+    private static final int TOCARD_JOCKEY_TOP_N = 4;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
 
@@ -639,6 +641,10 @@ public class DashboardAnalyticsServiceImpl
                     && (t.getPredictionRank() == null || t.getSpeedRank() + t.getPredictionRank() > TOCARD_MAX_RANK_SUM)) {
                 continue;
             }
+            if (TOCARD_JOCKEY_TOP_N > 0 && (t.getJockeyRank() == null || t.getJockeyRank() > TOCARD_JOCKEY_TOP_N)) {
+                continue;
+            }
+
             if (t.getVectorRank() == null || t.getVectorRank() > TOCARD_VECTOR_RANK) {
                 continue;
             }
