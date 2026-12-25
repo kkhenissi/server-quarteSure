@@ -55,8 +55,8 @@ public class DashboardAnalyticsServiceImpl
     private static final int TOCARD_SPEED_TOP_N = 5;
     /** Cote strictement superieure a 25 ; doit rester egal a tocard.minOdds du front. */
     private static final double TOCARD_MIN_ODDS = 25;
-    /** Rang Speed Order + rang Prediction <= 8 ; doit rester egal a tocard.maxRankSum du front. */
-    private static final int TOCARD_MAX_RANK_SUM = 8;
+    /** Rang Speed Order + rang Prediction <= 3 ; doit rester egal a tocard.maxRankSum du front. */
+    private static final int TOCARD_MAX_RANK_SUM = 3;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
 
