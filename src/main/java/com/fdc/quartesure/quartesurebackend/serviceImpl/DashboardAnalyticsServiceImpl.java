@@ -62,7 +62,9 @@ public class DashboardAnalyticsServiceImpl
     /** Rang vectoriel maximum exige (<=) ; doit rester egal a tocard.vectorRank du front. */
     private static final int TOCARD_VECTOR_RANK = 4;
     /** Rang Jockey maximum exige (<=, 0 = desactive) ; doit rester egal a tocard.jockeyTopN du front. */
-    private static final int TOCARD_JOCKEY_TOP_N = 4;
+    private static final int TOCARD_JOCKEY_TOP_N = 0;
+    /** z-score jockey minimum exige (>=) ; doit rester egal a tocard.jockeyMinZ du front. */
+    private static final double TOCARD_JOCKEY_MIN_Z = 0.0;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
 
@@ -642,6 +644,10 @@ public class DashboardAnalyticsServiceImpl
                 continue;
             }
             if (TOCARD_JOCKEY_TOP_N > 0 && (t.getJockeyRank() == null || t.getJockeyRank() > TOCARD_JOCKEY_TOP_N)) {
+                continue;
+            }
+
+            if (t.getJockeyZ() == null || t.getJockeyZ() < TOCARD_JOCKEY_MIN_Z) {
                 continue;
             }
 

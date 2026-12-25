@@ -1,0 +1,1 @@
+ALTER TABLE vector_tocard_alert ADD COLUMN IF NOT EXISTS jockey_z DOUBLE PRECISION;

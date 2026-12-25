@@ -27,6 +27,7 @@ public class VectorTocardRequest {
     private Integer speedRank;
     private Integer predictionRank;
     private Integer jockeyRank;
+    private Double jockeyZ;
     private Integer votes;
     private Integer nbPartants;
     private Double score;
