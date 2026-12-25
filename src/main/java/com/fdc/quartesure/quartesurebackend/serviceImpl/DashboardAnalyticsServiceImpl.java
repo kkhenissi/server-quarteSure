@@ -57,6 +57,8 @@ public class DashboardAnalyticsServiceImpl
     private static final double TOCARD_MIN_ODDS = 25;
     /** Rang Speed Order + rang Prediction <= 3 ; doit rester egal a tocard.maxRankSum du front. */
     private static final int TOCARD_MAX_RANK_SUM = 3;
+    /** Rang Prediction exige (===) ; doit rester egal a tocard.predictionRank du front. */
+    private static final int TOCARD_PREDICTION_RANK = 1;
 
     private final TrackingAnalysisDao trackingAnalysisDao;
 
@@ -635,6 +637,10 @@ public class DashboardAnalyticsServiceImpl
                     && (t.getPredictionRank() == null || t.getSpeedRank() + t.getPredictionRank() > TOCARD_MAX_RANK_SUM)) {
                 continue;
             }
+            if (t.getSpeedRank() != null && (t.getPredictionRank() == null || t.getPredictionRank() != TOCARD_PREDICTION_RANK)) {
+                continue;
+            }
+
 
             tocard.setTotal(tocard.getTotal() + 1);
 
