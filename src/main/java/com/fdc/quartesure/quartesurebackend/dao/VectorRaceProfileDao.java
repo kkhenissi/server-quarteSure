@@ -43,4 +43,20 @@ public interface VectorRaceProfileDao extends JpaRepository<VectorRaceProfile, L
             LIMIT :limit
             """, nativeQuery = true)
     List<String> findPendingF5CourseKeys(@Param("from") LocalDate from, @Param("to") LocalDate to, @Param("limit") int limit);
+
+    /**
+     * Reconstruction F5 : courses F4 historiques avec arrivee, y compris deja enrichies (la ligne F5 est remplacee, jamais
+     * dupliquee). Curseur (date, course_key) pour une reprise sans reboucler.
+     */
+    @Query(value = """
+            SELECT p.course_key FROM vector_race_profile p
+            WHERE p.feature_version = 'F4' AND p.phase = 'HIST' AND p.finish_json IS NOT NULL
+              AND p.race_date BETWEEN :from AND :to
+              AND (p.race_date, p.course_key) > (:cursorDate, :cursorKey)
+            ORDER BY p.race_date, p.course_key
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<String> findF5RefreshCourseKeys(@Param("from") LocalDate from, @Param("to") LocalDate to,
+                                         @Param("cursorDate") LocalDate cursorDate, @Param("cursorKey") String cursorKey,
+                                         @Param("limit") int limit);
 }

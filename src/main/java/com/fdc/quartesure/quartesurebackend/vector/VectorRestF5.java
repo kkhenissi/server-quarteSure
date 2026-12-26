@@ -70,8 +70,10 @@ public class VectorRestF5 {
     public ResponseEntity<List<String>> pending(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(defaultValue = "100") int limit) {
-        return ResponseEntity.ok(service.pending(from, to, limit));
+            @RequestParam(defaultValue = "100") int limit,
+            @RequestParam(defaultValue = "false") boolean refresh,
+            @RequestParam(defaultValue = "") String cursor) {
+        return ResponseEntity.ok(refresh ? service.refreshList(from, to, cursor, limit) : service.pending(from, to, limit));
     }
 
     /** Enrichissement par petits lots : ecrit des lignes F5, idempotent, ne touche jamais F4. */

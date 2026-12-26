@@ -208,8 +208,12 @@ public class VectorService {
     // ------------------------------------------------------------------
 
     /** Prochaines courses stockees (>= 12 partants) non encore vectorisees, apres le curseur. */
-    public List<String> pendingCourses(LocalDate from, LocalDate to, String cursor, int limit) {
+    public List<String> pendingCourses(LocalDate from, LocalDate to, String cursor, int limit, boolean rebuild) {
         java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.BASIC_ISO_DATE;
+        if (rebuild) {
+            return courseDao.findVectorCourseIdsForRebuild(f.format(from), f.format(to), cursor == null ? "" : cursor,
+                    VectorFeatureExtractor.MIN_PARTANTS, limit);
+        }
         return courseDao.findPendingVectorCourseIds(f.format(from), f.format(to), cursor == null ? "" : cursor, VERSION,
                 VectorFeatureExtractor.MIN_PARTANTS, limit);
     }
@@ -443,7 +447,8 @@ public class VectorService {
                     profileDao.findByCourseKeyAndPhaseAndFeatureVersion(courseKey, phase, VERSION);
             VectorRaceProfile p = existing.orElseGet(VectorRaceProfile::new);
             boolean unchanged = existing.isPresent()
-                    && vec.equals(p.getRaceVector()) && finishJson.equals(p.getFinishJson());
+                    && vec.equals(p.getRaceVector()) && finishJson.equals(p.getFinishJson())
+                    && inputJson.equals(p.getInputJson()); // une reconstruction doit aussi remplacer des entrees corrigees
             if (unchanged) {
                 return "unchanged";
             }

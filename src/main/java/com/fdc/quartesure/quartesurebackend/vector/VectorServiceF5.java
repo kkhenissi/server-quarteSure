@@ -62,6 +62,17 @@ public class VectorServiceF5 {
         return profileDao.findPendingF5CourseKeys(from, to, Math.max(1, Math.min(limit, 500)));
     }
 
+    /** Reconstruction : cursor = "AAAA-MM-JJ|courseKey" de la derniere course traitee (vide = depart). */
+    public List<String> refreshList(LocalDate from, LocalDate to, String cursor, int limit) {
+        LocalDate cd = LocalDate.of(1900, 1, 1);
+        String ck = "";
+        if (cursor != null && cursor.contains("|")) {
+            cd = LocalDate.parse(cursor.substring(0, cursor.indexOf('|')));
+            ck = cursor.substring(cursor.indexOf('|') + 1);
+        }
+        return profileDao.findF5RefreshCourseKeys(from, to, cd, ck, Math.max(1, Math.min(limit, 500)));
+    }
+
     @Transactional
     public Map<String, Object> enrich(List<VectorF5Dto.EnrichItem> items, boolean refresh) {
         int created = 0, updated = 0, unchanged = 0, rawMissing = 0, withStartMode = 0, withRecul = 0;
@@ -94,7 +105,17 @@ public class VectorServiceF5 {
                 if (raw == null) {
                     rawMissing++;
                 }
-                Extra extra = buildExtra(raw, it.getDistance(), it.getStartMode(), it.getStartModeSource());
+                String startMode = it.getStartMode();
+                String startModeSource = it.getStartModeSource();
+                if (startMode == null && old.isPresent() && old.get().getInputJson() != null) {
+                    // reconstruction : un programme indisponible ne doit pas effacer un mode de depart deja enregistre
+                    JsonNode prev = mapper.readTree(old.get().getInputJson());
+                    if (prev.path("startMode").isTextual()) {
+                        startMode = prev.path("startMode").asText();
+                        startModeSource = prev.path("startModeSource").asText("");
+                    }
+                }
+                Extra extra = buildExtra(raw, it.getDistance(), startMode, startModeSource);
                 var stored = VectorFeatureExtractorF5.buildStoredInput(mapper, mapper.readTree(f4.getInputJson()), extra);
                 F5Extraction ex = VectorFeatureExtractorF5.extract(key, f4.getRaceDate(), stored, F5Params.defaults().covBlock());
                 if (ex.race() == null) {

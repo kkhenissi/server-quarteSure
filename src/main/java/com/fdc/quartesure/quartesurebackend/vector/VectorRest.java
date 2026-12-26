@@ -78,9 +78,10 @@ public class VectorRest {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "") String cursor,
-            @RequestParam(defaultValue = "200") int limit
+            @RequestParam(defaultValue = "200") int limit,
+            @RequestParam(defaultValue = "false") boolean rebuild
     ) {
-        return ResponseEntity.ok(vectorService.pendingCourses(from, to, cursor, Math.min(Math.max(limit, 1), 1000)));
+        return ResponseEntity.ok(vectorService.pendingCourses(from, to, cursor, Math.min(Math.max(limit, 1), 1000), rebuild));
     }
 
     /** Backtest chronologique : Vector vs Speed Order vs SafeTurf Prediction vs Cheval Perf. */
