@@ -59,4 +59,24 @@ public interface VectorRaceProfileDao extends JpaRepository<VectorRaceProfile, L
     List<String> findF5RefreshCourseKeys(@Param("from") LocalDate from, @Param("to") LocalDate to,
                                          @Param("cursorDate") LocalDate cursorDate, @Param("cursorKey") String cursorKey,
                                          @Param("limit") int limit);
+
+    /**
+     * Reparation F4 : profils HIST dont input_json contient au moins une vitesse >= 1 (echelle x10 erronee). Retourne les
+     * identifiants au format du batch (JJMMAAAA-Rx-Cy) ; le curseur (AAAAMMJJ + id) evite tout retraitement en boucle.
+     */
+    @Query(value = """
+            SELECT x.id FROM (
+              SELECT to_char(p.race_date,'YYYYMMDD') || regexp_replace(p.course_key,'^([0-9]{8})(R[0-9]+)(C[0-9]+)$','\\1-\\2-\\3') AS id
+              FROM vector_race_profile p
+              WHERE p.feature_version = 'F4' AND p.phase = 'HIST'
+                AND p.race_date BETWEEN :from AND :to
+                AND EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(p.input_json AS jsonb)->'horses') h
+                            WHERE jsonb_typeof(h->'speed') = 'number' AND (h->>'speed')::numeric >= 1)
+            ) x
+            WHERE x.id > :cursor
+            ORDER BY x.id
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<String> findF4RepairCourseIds(@Param("from") LocalDate from, @Param("to") LocalDate to,
+                                       @Param("cursor") String cursor, @Param("limit") int limit);
 }

@@ -208,6 +208,11 @@ public class VectorService {
     // ------------------------------------------------------------------
 
     /** Prochaines courses stockees (>= 12 partants) non encore vectorisees, apres le curseur. */
+    /** Mode « Reparer F4 » : profils HIST a vitesse >= 1 (cf. VectorRaceProfileDao.findF4RepairCourseIds). */
+    public List<String> repairCourses(LocalDate from, LocalDate to, String cursor, int limit) {
+        return profileDao.findF4RepairCourseIds(from, to, cursor == null ? "" : cursor, limit);
+    }
+
     public List<String> pendingCourses(LocalDate from, LocalDate to, String cursor, int limit, boolean rebuild) {
         java.time.format.DateTimeFormatter f = java.time.format.DateTimeFormatter.BASIC_ISO_DATE;
         if (rebuild) {
