@@ -65,13 +65,13 @@ public interface VectorRaceProfileDao extends JpaRepository<VectorRaceProfile, L
      * identifiants au format du batch (JJMMAAAA-Rx-Cy) ; le curseur (AAAAMMJJ + id) evite tout retraitement en boucle.
      */
     @Query(value = """
-            SELECT x.id FROM (
-              SELECT to_char(p.race_date,'YYYYMMDD') || regexp_replace(p.course_key,'^([0-9]{8})(R[0-9]+)(C[0-9]+)$','\\1-\\2-\\3') AS id
+            SELECT substring(x.id, 9) FROM (
+              SELECT to_char(p.race_date,'YYYYMMDD') || regexp_replace(p.course_key,'^([0-9]{8})-(R[0-9]+)(C[0-9]+)$','\\1-\\2-\\3') AS id
               FROM vector_race_profile p
               WHERE p.feature_version = 'F4' AND p.phase = 'HIST'
                 AND p.race_date BETWEEN :from AND :to
                 AND EXISTS (SELECT 1 FROM jsonb_array_elements(CAST(p.input_json AS jsonb)->'horses') h
-                            WHERE jsonb_typeof(h->'speed') = 'number' AND (h->>'speed')::numeric >= 1)
+                            WHERE jsonb_typeof(h->'speed') = 'number' AND CAST(h->>'speed' AS numeric) >= 1)
             ) x
             WHERE x.id > :cursor
             ORDER BY x.id
