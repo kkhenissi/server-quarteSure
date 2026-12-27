@@ -102,7 +102,7 @@ public final class VectorEngineF5 {
         }
         Map<Blk, Double> w = new EnumMap<>(Blk.class);
         w.putAll(defaultWeights(t.family()));
-        if (p.weightOverride() != null) {
+        if (t.family() == Family.TROT_ATTELE && p.weightOverride() != null) {
             p.weightOverride().forEach((b, v) -> {
                 if (w.containsKey(b) && v != null && v >= 0) {
                     w.put(b, v);

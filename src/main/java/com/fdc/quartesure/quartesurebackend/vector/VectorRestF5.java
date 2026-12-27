@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import com.fdc.quartesure.quartesurebackend.vector.VectorModelsF5.Blk;
 
 /**
  * API F5 experimentale, separee de /vector (F4 : contrats inchanges, moteur par defaut). Aucune ecriture dans les alertes LIVE ;
@@ -109,8 +110,10 @@ public class VectorRestF5 {
             @RequestParam(required = false) Double theta, @RequestParam(required = false) Integer kMax,
             @RequestParam(required = false) Integer kMin, @RequestParam(required = false) Double covBlock,
             @RequestParam(required = false) Double covGlobal, @RequestParam(required = false) Double epsilon,
-            @RequestParam(defaultValue = "STRICT") String mode) {
+            @RequestParam(defaultValue = "STRICT") String mode, @RequestParam(defaultValue = "false") boolean experimentA) {
+        F5Params p = params(theta, kMax, kMin, covBlock, covGlobal, epsilon, mode);
+        if (experimentA) p = new F5Params(p.theta(), p.kMax(), p.kMin(), p.covBlock(), p.covGlobal(), p.epsilon(), p.startMode(), Map.of(Blk.S, 0.25, Blk.G, 0.50, Blk.R, 0.15, Blk.F, 0.10));
         return ResponseEntity.ok(service.backtest(Math.max(0.5, Math.min(0.9, trainShare)), segment, Math.min(maxTargets, 600),
-                params(theta, kMax, kMin, covBlock, covGlobal, epsilon, mode)));
+                p));
     }
 }
