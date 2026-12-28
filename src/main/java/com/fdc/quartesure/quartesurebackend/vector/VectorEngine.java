@@ -72,7 +72,7 @@ public final class VectorEngine {
     }
 
     public static PredictionResult predict(RaceVector target, List<HistoricalRace> corpus, int neighbours) {
-        if (neighbours < 1 || neighbours > NEIGHBOURS) throw new IllegalArgumentException("Invalid neighbours count");
+        if (neighbours < 1) throw new IllegalArgumentException("Invalid neighbours count");
         List<Scored> scored = new ArrayList<>();
         for (HistoricalRace h : corpus) {
             if (h.race().family() != target.family()

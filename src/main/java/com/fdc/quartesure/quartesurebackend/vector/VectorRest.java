@@ -96,6 +96,6 @@ public class VectorRest {
             @RequestParam(defaultValue = "300") int limit,
             @RequestParam(defaultValue = "100") int neighbours
     ) {
-        return ResponseEntity.ok(vectorService.backtest(from, to, Math.min(Math.max(limit, 1), 2000), Math.min(Math.max(neighbours, 1), 100)));
+        return ResponseEntity.ok(vectorService.backtest(from, to, Math.min(Math.max(limit, 1), 2000), Math.max(neighbours, 1)));
     }
 }
