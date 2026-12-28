@@ -93,8 +93,9 @@ public class VectorRest {
     public ResponseEntity<Map<String, Object>> backtest(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @RequestParam(defaultValue = "300") int limit
+            @RequestParam(defaultValue = "300") int limit,
+            @RequestParam(defaultValue = "100") int neighbours
     ) {
-        return ResponseEntity.ok(vectorService.backtest(from, to, Math.min(Math.max(limit, 1), 2000)));
+        return ResponseEntity.ok(vectorService.backtest(from, to, Math.min(Math.max(limit, 1), 2000), Math.min(Math.max(neighbours, 1), 100)));
     }
 }

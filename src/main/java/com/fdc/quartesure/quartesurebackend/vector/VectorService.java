@@ -282,6 +282,11 @@ public class VectorService {
      */
     @Transactional(readOnly = true)
     public Map<String, Object> backtest(LocalDate from, LocalDate to, int limit) {
+        return backtest(from, to, limit, VectorEngine.NEIGHBOURS);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> backtest(LocalDate from, LocalDate to, int limit, int neighbours) {
         List<HistoricalRace> all = loadCorpus(); // trie par date croissante
         String[] methods = {"vector", "vectorScore", "speedOrder", "safeTurfPrediction", "chevalPerf"};
 
@@ -315,7 +320,7 @@ public class VectorService {
             List<HistoricalRace> past = all.subList(0, firstIndexOnOrAfter(all, test.race().raceDate()));
 
             List<List<Integer>> picks = new ArrayList<>();
-            List<HorsePrediction> ranked = VectorEngine.predict(test.race(), past).ranking();
+            List<HorsePrediction> ranked = VectorEngine.predict(test.race(), past, neighbours).ranking();
             picks.add(ranked.stream()
                     .map(HorsePrediction::numPmu).limit(4).toList());
             // ancien classement (score de probabilites lissees) conserve pour comparer les deux lectures

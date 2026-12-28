@@ -68,6 +68,11 @@ public final class VectorEngine {
     }
 
     public static PredictionResult predict(RaceVector target, List<HistoricalRace> corpus) {
+        return predict(target, corpus, NEIGHBOURS);
+    }
+
+    public static PredictionResult predict(RaceVector target, List<HistoricalRace> corpus, int neighbours) {
+        if (neighbours < 1 || neighbours > NEIGHBOURS) throw new IllegalArgumentException("Invalid neighbours count");
         List<Scored> scored = new ArrayList<>();
         for (HistoricalRace h : corpus) {
             if (h.race().family() != target.family()
@@ -81,7 +86,7 @@ public final class VectorEngine {
             }
         }
         scored.sort((x, y) -> Double.compare(y.sim(), x.sim()));
-        List<Scored> nb = scored.subList(0, Math.min(NEIGHBOURS, scored.size()));
+        List<Scored> nb = scored.subList(0, Math.min(neighbours, scored.size()));
 
         if (nb.isEmpty()) {
             // Aucun voisin : le classement ne serait que le prior theorique (identique pour toutes les courses)
