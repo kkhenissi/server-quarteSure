@@ -52,7 +52,7 @@ public class DashboardAnalyticsServiceImpl
             ZoneId.of("Europe/Paris");
 
     /** Doit rester egal a tocard.speedTopN du front (tracking.models.ts). */
-    private static final int TOCARD_SPEED_TOP_N = 0;
+    private static final int TOCARD_SPEED_TOP_N = 4;
     /** Cote strictement superieure a 25 ; doit rester egal a tocard.minOdds du front. */
     private static final double TOCARD_MIN_ODDS = 25;
     /** Rang Speed Order + rang Prediction <= 3 ; doit rester egal a tocard.maxRankSum du front. */
@@ -60,7 +60,11 @@ public class DashboardAnalyticsServiceImpl
     /** Rang Prediction maximum exige (<=) ; doit rester egal a tocard.predictionRank du front. */
     private static final int TOCARD_PREDICTION_RANK = 5;
     /** Rang vectoriel maximum exige (<=) ; doit rester egal a tocard.vectorRank du front. */
-    private static final int TOCARD_VECTOR_RANK = 5;
+    private static final int TOCARD_VECTOR_RANK = 4;
+    /** Fiabilite statistique exigee (cumulative) : taux Top 4 du cheval, similarite moyenne, nombre de courses similaires. */
+    private static final double TOCARD_MIN_TOP4_RATE = 0.45;
+    private static final double TOCARD_MIN_AVG_SIMILARITY = 0.60;
+    private static final int TOCARD_MIN_SIMILAR_RACES = 50;
     /** Rang Jockey maximum exige (<=, 0 = desactive) ; doit rester egal a tocard.jockeyTopN du front. */
     private static final int TOCARD_JOCKEY_TOP_N = 0;
     /** z-score jockey BRUT sans nettoyage minimum exige (>=) ; doit rester egal a tocard.jockeyMinZ du front. */
@@ -635,7 +639,13 @@ public class DashboardAnalyticsServiceImpl
                 continue;
             }
 
-            if (TOCARD_SPEED_TOP_N > 0 && t.getSpeedRank() != null && t.getSpeedRank() > TOCARD_SPEED_TOP_N) {
+            if (TOCARD_SPEED_TOP_N > 0 && (t.getSpeedRank() == null || t.getSpeedRank() > TOCARD_SPEED_TOP_N)) {
+                continue;
+            }
+
+            if (t.getProbTop4() == null || t.getProbTop4() < TOCARD_MIN_TOP4_RATE
+                    || t.getAverageSimilarity() == null || t.getAverageSimilarity() < TOCARD_MIN_AVG_SIMILARITY
+                    || t.getSimilarRaces() == null || t.getSimilarRaces() < TOCARD_MIN_SIMILAR_RACES) {
                 continue;
             }
 
