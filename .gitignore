@@ -37,3 +37,6 @@ postgres_data/
 
 ### Fichiers de configuration locaux ###
 src/main/resources/application-dev.yml
+# Échantillons PMU locaux
+/src/pmu-real-samples.csv
+/src/test/resources/individual/pmu-real-samples.tsv
